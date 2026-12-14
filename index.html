@@ -255,6 +255,21 @@
     margin:0 0 8px;color:#27432c;line-height:1.15}
   #fallback a{color:#27432c;font-weight:700}
 
+  /* a small paper slip for finding one tree in a big forest */
+  #findCard{position:fixed;left:16px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 52px));
+    width:min(300px,calc(100vw - 32px));z-index:7;background-color:var(--paper);
+    background-image:var(--speckle),var(--rules);border:1px solid #b3a37e;border-radius:2px;
+    padding:16px 18px 14px 22px;box-shadow:3px 5px 10px rgba(8,18,10,.4);
+    transform:rotate(.8deg) translateY(12px);opacity:0;pointer-events:none;transition:.22s ease}
+  #findCard.show{transform:rotate(.8deg);opacity:1;pointer-events:auto}
+  #findCard h2{font-family:"Yatra One",Hind,sans-serif;font-weight:400;font-size:24px;
+    margin:0 28px 2px 0;color:#27432c}
+  #findCard p{font-size:14px;line-height:1.45;color:#454134;margin:4px 0 0}
+  #findCard .close{position:absolute;right:6px;top:2px;border:0;background:transparent;
+    color:#6d6046;font-size:24px;cursor:pointer;line-height:1;padding:6px}
+  #findInput{width:100%;border:0;border-bottom:2px solid rgba(70,90,130,.45);background:transparent;
+    color:var(--blue-ink);font-family:Kalam,cursive;font-size:20px;padding:3px 2px 1px;border-radius:0;outline:none}
+  #findCard .primary{width:100%;font-size:17px;margin-top:12px}
   @media(max-width:680px){
     header{left:9px;right:9px;top:max(9px,env(safe-area-inset-top))}
     .brand{padding:8px 12px 9px;max-width:60vw}
@@ -272,6 +287,7 @@
     #treeCard{left:11px;bottom:max(116px,calc(env(safe-area-inset-bottom) + 116px))}
     .hint{font-size:12px;bottom:max(10px,env(safe-area-inset-bottom))}
     #panel{width:100vw;padding-left:50px;background-position:0 0,34px 0,0 6px}
+    #findCard{left:11px;bottom:max(116px,calc(env(safe-area-inset-bottom) + 116px))}
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -283,8 +299,8 @@
   <section class="board brand">
     <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
     <h1>Rootwish</h1>
-    <p>First tree is mine. There are 65 spots in this land. If people come and plant their tree, this empty place will slowly become a forest.</p>
-    <div class="painted-date">Started 14 Dec 2026 &middot; 65 spots &middot; Yuvraj</div>
+    <p>First tree is mine. There are 999 spots in this land, one tree for one person. If people come and plant their tree, this empty place will slowly become a forest.</p>
+    <div class="painted-date">Started 14 Dec 2026 &middot; 999 spots &middot; Yuvraj</div>
     <span class="tin-plate">Demo only &middot; payment not open</span>
   </section>
   <section class="board counter" aria-live="polite">
@@ -298,6 +314,7 @@
 
 <div class="hint">Drag &middot; pinch to zoom &middot; tap a tree</div>
 <div class="actions">
+  <button class="plank" id="findBtn" type="button">Find a tree</button>
   <button class="plank" id="resetView" type="button">Back to start</button>
   <button class="primary" id="openPanel" type="button">Plant your tree &middot; &#8377;99 / $2</button>
 </div>
@@ -312,6 +329,17 @@
   <div id="tcTimer"></div>
   <p id="tcStatus"></p>
   <div id="tcActions"></div>
+</aside>
+
+<aside id="findCard" aria-label="Find a tree">
+  <button class="close" id="closeFind" type="button" aria-label="Close">&times;</button>
+  <h2>Find a tree</h2>
+  <p>999 trees can stand here, so nobody should have to search by walking. Write a tree number, or a name.</p>
+  <form id="findForm">
+    <label for="findInput">Tree number or name</label>
+    <input id="findInput" autocomplete="off" placeholder="1, or Yuvraj">
+    <button class="primary" type="submit">Take me to this tree</button>
+  </form>
 </aside>
 
 <aside id="panel" aria-label="Forest register">
@@ -351,7 +379,7 @@
     <button class="primary" id="plantBtn" type="submit">Plant my tree (demo)</button>
   </form>
 
-  <div class="note"><b>This place will change slowly.</b> Your tree grows with the time you give your work. Small at the start, bigger in the middle, full grown when your time finishes. So the tree itself will show you how much time has gone. When 10 trees are here, birds will come. At 25 trees, butterflies and rabbits. At 50, deer will stand near the edge. It is always day here. I tried night, I did not like it. A little fog in winter and more flowers in spring are made by month. This is not a live weather report.</div>
+  <div class="note"><b>This place will change slowly.</b> Your tree grows with the time you give your work. Small at the start, bigger in the middle, full grown when your time finishes. So the tree itself will show you how much time has gone. When 10 trees are here, birds will come. At 25 trees, butterflies and rabbits. At 50, deer will stand near the edge. The land is big, 999 spots in all, and the forest will fill from my first tree outwards. If you lose your tree in it, press Find a tree and write your tree number or your name. It is always day here. I tried night, I did not like it. A little fog in winter and more flowers in spring are made by month. This is not a live weather report.</div>
   <div class="note"><b>One thing clear from my side.</b> These trees are only on this website. I am not planting a real tree anywhere, no carbon is being saved, and this is not charity work. The count on the board is also real. My one tree, plus the demo trees saved in your browser. I have not added fake trees to look big.</div>
   <div class="panel-links">
     <button id="shareBtn" type="button">Copy the link</button>
@@ -418,6 +446,11 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const isMobile = coarse || innerWidth < 760;
 const QUALITY = isMobile ? 0.62 : 1;
+/* 999 spots, but an empty spot is only a pair of numbers in a list. Nothing
+   is drawn for it. If a forest ever really fills up, each planted tree is
+   also made lighter, so a phone is not asked to carry 999 full trees. */
+const LAND_RADIUS=97;
+let TREE_DETAIL=1, FOREST_BIG=false, CARVING_LAZY=false;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
 const smoothstep = (a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
@@ -436,7 +469,7 @@ function previewNumber(name){
 const PREVIEW_DAYS=clamp(previewNumber('days')||0,-3650,3650);
 const PREVIEW_WILDLIFE=(()=>{
   const n=previewNumber('wildlife');
-  return n===null?null:clamp(Math.round(n),0,65);
+  return n===null?null:clamp(Math.round(n),0,999);
 })();
 
 function ageNow(){ return new Date(Date.now()+PREVIEW_DAYS*86400000); }
@@ -578,9 +611,17 @@ function goalState(tree,now=ageNow()){
   if(tree.doneAt) return 'done';
   const deadline=plantedDate(tree.deadline);
   if(deadline && now.getTime()>deadline.getTime()) return 'dry';
-  const retry=plantedDate(tree.retryAt);
-  if(retry && (now-retry)/86400000<30) return 'recovering';
+  if(plantedDate(tree.retryAt)) return 'recovering';
   return 'growing';
+}
+/* How far the new start has come: 0 on the day a person tries again,
+   1 when their new time finishes. The green comes back with this, not
+   all at once and not in a fixed month. */
+function recoveryProgress(tree,now=ageNow()){
+  const retry=plantedDate(tree&&tree.retryAt), deadline=plantedDate(tree&&tree.deadline);
+  if(!retry || !deadline || deadline<=retry) return 1;
+  const k=clamp((now-retry)/(deadline-retry),0,1);
+  return k*k*(3-2*k)*.35+k*.65;
 }
 function dateAndTimeInWords(value){
   const d=plantedDate(value);
@@ -666,7 +707,7 @@ renderer.toneMappingExposure = 1.02;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xc3d4cf, 0.0017);
-const camera = new THREE.PerspectiveCamera(isMobile?58:52, innerWidth/innerHeight, 0.1, 800);
+const camera = new THREE.PerspectiveCamera(isMobile?58:52, innerWidth/innerHeight, 0.1, 1000);
 /* Stand on the path, close enough that the first small tree is the subject,
    far enough that the fence and hills tell you this is a piece of land. */
 const HOME_POS = isMobile ? new THREE.Vector3(3.4, 2.5, 9.6) : new THREE.Vector3(6.4, 3.4, 12.6);
@@ -682,7 +723,7 @@ controls.dampingFactor = 0.09;
    why zoom felt broken on a phone: every pinch also dragged the middle
    of the land away, then the ground clamp shoved the camera back. */
 controls.minDistance = 2.2;
-controls.maxDistance = 40;
+controls.maxDistance = 130; // far enough to see the whole 999-spot land
 controls.maxPolarAngle = THREE.MathUtils.degToRad(86);
 controls.minPolarAngle = THREE.MathUtils.degToRad(14);
 controls.enablePan = true;
@@ -700,7 +741,8 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(isMobile?1536:2048,isMobile?1536:2048);
 sun.shadow.camera.left=-46; sun.shadow.camera.right=46;
 sun.shadow.camera.top=46; sun.shadow.camera.bottom=-46;
-sun.shadow.camera.near=8; sun.shadow.camera.far=150;
+sun.shadow.camera.near=8; sun.shadow.camera.far=170;
+scene.add(sun.target); // the shadow patch walks with you, see animate()
 sun.shadow.bias=-0.00035;
 sun.shadow.normalBias=0.025;
 scene.add(sun);
@@ -910,7 +952,7 @@ const cloudTexture=canvasTexture(512,256,(ctx,w,h)=>{
 
 /* ---------- sky, clouds, land ---------- */
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(520,32,18),
+  new THREE.SphereGeometry(700,32,18),
   new THREE.ShaderMaterial({
     side:THREE.BackSide, depthWrite:false, fog:false,
     uniforms:{
@@ -947,7 +989,7 @@ const clouds=[];
   const mat=new THREE.SpriteMaterial({map:cloudTexture,transparent:true,opacity:.82,depthWrite:false,fog:false});
   for(let i=0;i<22;i++){
     const s=new THREE.Sprite(mat.clone());
-    const a=rnd()*Math.PI*2, d=range(rnd,170,380);
+    const a=rnd()*Math.PI*2, d=range(rnd,220,470);
     s.position.set(Math.cos(a)*d,range(rnd,58,115),Math.sin(a)*d);
     const w=range(rnd,60,125); s.scale.set(w,w*range(rnd,.34,.44),1);
     s.material.opacity=range(rnd,.38,.82);
@@ -963,7 +1005,7 @@ function groundHeight(x,z){
     Math.sin(x*.075+1.7)*Math.cos(z*.061-.6)*.55 +
     Math.sin((x+z)*.035)*.42 +
     Math.sin(Math.hypot(x-18,z+12)*.11)*.16;
-  return rolling*smoothstep(7,42,d) + smoothstep(58,92,d)*.85;
+  return rolling*smoothstep(7,48,d) + smoothstep(104,155,d)*.85;
 }
 function radialTerrain(inner,outer,rings,segments,heightFn,colorFn,uvScale=0){
   const positions=[],colors=[],uvs=[],indices=[];
@@ -992,7 +1034,7 @@ function radialTerrain(inner,outer,rings,segments,heightFn,colorFn,uvScale=0){
 {
   grassTexture.repeat.set(1,1);
   const c1=new THREE.Color(0xffffff), c2=new THREE.Color(0xc2c9a4), c3=new THREE.Color(0x8ba07a);
-  const geo=radialTerrain(0,78,isMobile?54:72,isMobile?120:168,
+  const geo=radialTerrain(0,126,isMobile?64:84,isMobile?120:168,
     (x,z)=>groundHeight(x,z),
     (x,z)=>{
       const n=.5+.5*Math.sin(x*.16+Math.sin(z*.13)*2.1)*Math.cos(z*.11);
@@ -1024,16 +1066,16 @@ function radialTerrain(inner,outer,rings,segments,heightFn,colorFn,uvScale=0){
   const noise=(x,z)=>Math.sin(x*.055+Math.sin(z*.041)*2.4)*.55+Math.sin(z*.073+Math.sin(x*.03)*2)*.3+Math.sin((x-z)*.16)*.15;
   const near=new THREE.Color(0xffffff), mid=new THREE.Color(0xaebfae), ridge=new THREE.Color(0x5f7f9e);
   const hillHeight=(x,z,d,a)=>{
-    const base=groundHeight(Math.cos(a)*70,Math.sin(a)*70)-.15;
-    const rise=smoothstep(66,150,d);
+    const base=groundHeight(Math.cos(a)*114,Math.sin(a)*114)-.15;
+    const rise=smoothstep(110,195,d);
     let y=base+rise*(7+noise(x,z)*5.5+Math.sin(a*4+1.1)*2.4);
-    const far=smoothstep(150,300,d)*(.45+.55*smoothstep(-.3,.9,Math.sin(a*2-.6)));
+    const far=smoothstep(195,385,d)*(.45+.55*smoothstep(-.3,.9,Math.sin(a*2-.6)));
     y+=far*(16+Math.abs(noise(x*.6,z*.6))*22);
     return y;
   };
-  const geo=radialTerrain(66,360,52,168,hillHeight,(x,z,d,y)=>{
-    let c=near.clone().lerp(mid,smoothstep(80,170,d));
-    c.lerp(ridge,smoothstep(155,300,d));
+  const geo=radialTerrain(110,460,52,168,hillHeight,(x,z,d,y)=>{
+    let c=near.clone().lerp(mid,smoothstep(125,220,d));
+    c.lerp(ridge,smoothstep(205,390,d));
     return c;
   },42);
   const hills=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
@@ -1053,7 +1095,7 @@ function scatterGrass(){
         e=new THREE.Euler(), v=new THREE.Vector3(), sc=new THREE.Vector3(), col=new THREE.Color();
   let placed=0, guard=0;
   while(placed<count && guard++<count*4){
-    const a=rnd()*Math.PI*2, d=Math.pow(rnd(),.62)*58;
+    const a=rnd()*Math.PI*2, d=rnd()<.72?Math.pow(rnd(),.62)*58:58+rnd()*48; // thick near the first tree, thin far out, same count
     const x=Math.cos(a)*d,z=Math.sin(a)*d;
     if(Math.hypot(x,z)<1.15) continue;
     const s=range(rnd,.7,1.35);
@@ -1072,7 +1114,7 @@ scatterGrass();
 /* ---------- the land itself: a dirt path and a fence ----------
    One small tree in an endless field looks like a mistake. A path to it
    and a fence round the land say: somebody started this place on purpose.
-   The fence is also the honest edge of the 65 spots. Hills are outside. */
+   The fence is also the honest edge of the 999 spots. Hills are outside. */
 {
   const pathTexture=canvasTexture(256,256,(ctx,w,h)=>{
     const rnd=seeded('dirt-path');
@@ -1095,18 +1137,19 @@ scatterGrass();
   },{repeat:[1,1]});
   pathTexture.wrapS=THREE.ClampToEdgeWrapping;
   const curve=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(3.2,0,46), new THREE.Vector3(2.6,0,34),
+    new THREE.Vector3(2.8,0,104), new THREE.Vector3(3.6,0,84),
+    new THREE.Vector3(2.2,0,64), new THREE.Vector3(3.2,0,46), new THREE.Vector3(2.6,0,34),
     new THREE.Vector3(3.4,0,23), new THREE.Vector3(1.7,0,13),
     new THREE.Vector3(1.1,0,6),  new THREE.Vector3(.45,0,1.35)
   ]);
-  const steps=70, pos=[], uv=[], idx=[];
+  const steps=140, pos=[], uv=[], idx=[];
   for(let i=0;i<=steps;i++){
     const t=i/steps, c=curve.getPoint(t), tan=curve.getTangent(t);
     const side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
     const half=lerp(.95,.62,t)*(1+Math.sin(t*22)*.07);
     for(const k of [-1,1]){
       const x=c.x+side.x*half*k, z=c.z+side.z*half*k;
-      pos.push(x,groundHeight(x,z)+.03,z); uv.push(k<0?0:1,t*16);
+      pos.push(x,groundHeight(x,z)+.03,z); uv.push(k<0?0:1,t*36);
     }
     if(i<steps){ const a=i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
   }
@@ -1120,17 +1163,17 @@ scatterGrass();
   path.receiveShadow=true; scene.add(path);
 }
 {
-  const R=43, rnd=seeded('fence');
+  const R=LAND_RADIUS, rnd=seeded('fence');
   const woodMat=new THREE.MeshStandardMaterial({map:barkTexture,color:0xb59a78,roughness:.97});
   const posts=[], rails=[];
   const gateA=Math.PI/2; // where the path comes in, south side
-  const n=92, tops=[];
+  const n=204, tops=[]; // merged into two meshes, however many posts
   for(let i=0;i<n;i++){
     const a=i/n*Math.PI*2;
     let d=Math.abs(((a-gateA+Math.PI*3)%(Math.PI*2))-Math.PI);
     const x=Math.cos(a)*R, z=Math.sin(a)*R, y=groundHeight(x,z);
-    tops.push({a,x,z,y,gap:d<.045});
-    if(d<.045) continue;
+    tops.push({a,x,z,y,gap:d<.018});
+    if(d<.018) continue;
     const h=1.12+range(rnd,-.06,.08);
     const g=new THREE.BoxGeometry(.11,h,.11);
     g.translate(0,h/2-.06,0);
@@ -1158,7 +1201,7 @@ scatterGrass();
   }
   /* two taller gate posts where the path enters */
   for(const k of [-1,1]){
-    const a=gateA+k*.052, x=Math.cos(a)*R, z=Math.sin(a)*R;
+    const a=gateA+k*.021, x=Math.cos(a)*R, z=Math.sin(a)*R;
     const post=new THREE.Mesh(new THREE.BoxGeometry(.17,1.9,.17),woodMat);
     post.position.set(x,groundHeight(x,z)+.88,z);
     post.rotation.y=-a; post.castShadow=true; scene.add(post);
@@ -1178,7 +1221,7 @@ scatterGrass();
   const stones=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0x7d7d74,roughness:.96,flatShading:true}),90);
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
   for(let i=0;i<90;i++){
-    const a=rnd()*Math.PI*2,d=range(rnd,8,72),x=Math.cos(a)*d,z=Math.sin(a)*d,s=range(rnd,.08,.48);
+    const a=rnd()*Math.PI*2,d=range(rnd,8,112),x=Math.cos(a)*d,z=Math.sin(a)*d,s=range(rnd,.08,.48);
     e.set(rnd()*.5,rnd()*Math.PI,rnd()*.4); q.setFromEuler(e);
     m.compose(new THREE.Vector3(x,groundHeight(x,z)+s*.22,z),q,new THREE.Vector3(s*range(rnd,.8,1.7),s,s));
     stones.setMatrixAt(i,m);
@@ -1192,7 +1235,7 @@ let flowerPoints;
   const positions=new Float32Array(n*3), colors=new Float32Array(n*3);
   const palette=[new THREE.Color(0xf2ead2),new THREE.Color(0xe6c65c),new THREE.Color(0xc9a0c5),new THREE.Color(0xffffff)];
   for(let i=0;i<n;i++){
-    const a=rnd()*Math.PI*2,d=3+Math.sqrt(rnd())*58,x=Math.cos(a)*d,z=Math.sin(a)*d;
+    const a=rnd()*Math.PI*2,d=rnd()<.75?3+Math.sqrt(rnd())*58:58+rnd()*46,x=Math.cos(a)*d,z=Math.sin(a)*d;
     positions.set([x,groundHeight(x,z)+range(rnd,.18,.42),z],i*3);
     const c=pick(rnd,palette); colors.set([c.r,c.g,c.b],i*3);
   }
@@ -1337,7 +1380,7 @@ const birdList=[], butterflyList=[], rabbitList=[], deerList=[];
     bird.scale.setScalar(range(rnd,.76,.98));
     birdsGroup.add(bird);
     birdList.push({
-      group:bird,wings,radius:range(rnd,23,47),height:range(rnd,14,24),
+      group:bird,wings,radius:range(rnd,24,80),height:range(rnd,14,24),
       phase:rnd()*Math.PI*2,speed:range(rnd,.055,.10)*(rnd()<.5?-1:1),
       flap:range(rnd,5.2,7.4)
     });
@@ -1473,9 +1516,9 @@ function makeDeer(withAntlers,seed){
 }
 {
   const places=[
-    {x:-34,z:-24,turn:.75,antlers:true,scale:1.08},
-    {x:-29,z:-30,turn:1.05,antlers:false,scale:.96},
-    {x:38,z:-20,turn:-.85,antlers:false,scale:1.0}
+    {x:-52,z:-36,turn:.75,antlers:true,scale:1.08},
+    {x:-46,z:-44,turn:1.05,antlers:false,scale:.96},
+    {x:58,z:-30,turn:-.85,antlers:false,scale:1.0}
   ];
   places.forEach((place,i)=>{
     const deer=makeDeer(place.antlers,'deer-'+i);
@@ -1685,7 +1728,7 @@ function broadleafStructure(type,rnd){
     /* The writing is carved on the front of the trunk. Low branches growing
        straight through it would hide it, so they lean to the sides. */
     if(d.z>.28 && t<.86){ d.x+=(d.x<0?-1:1)*.75; d.z=.22; d.normalize(); }
-    growBranch(geos,anchors,start,d,cfg.branchLen*range(rnd,.82,1.12),cfg.radius*range(rnd,.34,.48),3,rnd,
+    growBranch(geos,anchors,start,d,cfg.branchLen*range(rnd,.82,1.12),cfg.radius*range(rnd,.34,.48),FOREST_BIG?2:3,rnd,
       {spread:cfg.spread,lift:cfg.lift,crook:.14,upBias:type==='willow'?.07:.035});
   }
   if(type==='banyan'){ // roots coming down from the branches, the way a bargad does
@@ -1700,7 +1743,7 @@ function broadleafStructure(type,rnd){
     }
   }
   // a leader continuing through the crown
-  growBranch(geos,anchors,p,dir,1.7,cfg.radius*.34,3,rnd,{spread:.46,lift:.05,crook:.11,upBias:.08});
+  growBranch(geos,anchors,p,dir,1.7,cfg.radius*.34,FOREST_BIG?2:3,rnd,{spread:.46,lift:.05,crook:.11,upBias:.08});
   return {geos,anchors,height:cfg.height||7.6,
     trunk:{points:trunkPoints,radius:cfg.radius,taper:.62,top:cfg.trunk}};
 }
@@ -1720,8 +1763,9 @@ function pineStructure(rnd){
     addSegment(geos,new THREE.Vector3(0,.22,0),new THREE.Vector3(Math.cos(a)*.58,-.12,Math.sin(a)*.58),.11,.025,6);
   }
   // whorls: long, slightly drooping lower limbs to short upright shoots at top
-  for(let level=0;level<15;level++){
-    const t=level/14, y=1.75+t*7.15;
+  const levels=FOREST_BIG?10:15;
+  for(let level=0;level<levels;level++){
+    const t=level/(levels-1), y=1.75+t*7.15;
     const trunkPoint=points[Math.min(12,Math.round(y/height*12))].clone(); trunkPoint.y=y;
     const branchCount=level<3?6:8;
     const len=lerp(2.75,.48,Math.pow(t,.82));
@@ -1753,11 +1797,11 @@ function pineStructure(rnd){
 function makeCanopy(type,anchors,rnd){
   const baseCounts={oak:1900,pine:2000,cherry:1900,willow:1300,young:1100,banyan:2200,
     mango:2300,neem:1500,poplar:1700,gulmohar:1900,amaltas:1700,maple:1900};
-  const count=Math.round((baseCounts[type]||1700)*QUALITY);
+  const count=Math.max(90,Math.round((baseCounts[type]||1700)*QUALITY*TREE_DETAIL));
   const geo=new THREE.PlaneGeometry(1,1);
   if(type==='willow') geo.translate(0,-.5,0);
   const mesh=new THREE.InstancedMesh(geo,leafMaterials[type],count);
-  mesh.castShadow=true;
+  mesh.castShadow=!FOREST_BIG;
   mesh.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafTextures[type],alphaTest:.18});
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
   const weighted=[];
@@ -1956,6 +2000,49 @@ function makeFruit(tree,anchors,currentScale,height,kind=treeTypeOf(tree)){
   return mesh;
 }
 
+/* Yuvraj's idea, 15 Dec 2026 night: when a tree dries, its leaves lie
+   fallen under it. When the person starts again and green slowly comes
+   back, the dry leaves stay there on the ground, a reminder that a new
+   beginning happened here. One instanced mesh, so it costs almost
+   nothing, and a scattered ring, not a brown carpet. */
+const fallenLeafTexture=canvasTexture(64,64,(ctx)=>{
+  ctx.clearRect(0,0,64,64);
+  ctx.fillStyle='#ffffff';
+  ctx.beginPath(); ctx.moveTo(32,4);
+  ctx.bezierCurveTo(52,14,54,38,32,60);
+  ctx.bezierCurveTo(10,38,12,14,32,4); ctx.fill();
+  ctx.strokeStyle='rgba(90,60,30,.55)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(32,6); ctx.lineTo(32,58); ctx.stroke();
+  ctx.lineWidth=1;
+  for(let i=0;i<5;i++){ const y=14+i*9;
+    ctx.beginPath(); ctx.moveTo(32,y); ctx.lineTo(32+(i%2?13:-13),y+7); ctx.stroke(); }
+});
+function makeFallenLeaves(tree,grown){
+  const rnd=seeded('fallen-'+tree.id);
+  const count=FOREST_BIG?60:150;
+  const geo=new THREE.PlaneGeometry(.17,.17);
+  const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({
+    map:fallenLeafTexture,alphaTest:.35,side:THREE.DoubleSide,roughness:1}),count);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),
+        v=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
+  const browns=[0x8a5a28,0xa06a2c,0x75501f,0xb07c34,0x6b4a24,0x96662e];
+  for(let i=0;i<count;i++){
+    const a=rnd()*Math.PI*2;
+    // thick under the branches, thinning out at the edge
+    const d=(.35+Math.pow(rnd(),.65)*1.9)*lerp(.65,1,grown);
+    v.set(Math.cos(a)*d,.045+rnd()*.05,Math.sin(a)*d);
+    e.set(-Math.PI/2+range(rnd,-.22,.22),range(rnd,-.15,.15),rnd()*Math.PI*2);
+    q.setFromEuler(e);
+    const k=range(rnd,.75,1.35); sc.set(k,k*range(rnd,.8,1.1),1);
+    m.compose(v,q,sc); mesh.setMatrixAt(i,m);
+    mesh.setColorAt(i,col.set(pick(rnd,browns)).multiplyScalar(range(rnd,.82,1.12)));
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+  mesh.receiveShadow=true; mesh.userData.isFallenLeaves=true;
+  return mesh;
+}
+
 /* One small green shoot beside a dry tree. This is the whole point: the
    tree dried, but something is still alive, so do not stop. */
 function makeShoot(tree){
@@ -2046,7 +2133,7 @@ function buildTree(tree){
   const maxLeaves=canopy.count;
   const fullLeaves=Math.max(120,Math.floor(maxLeaves*lerp(.66,1,grown)));
   const state=goalState(tree);
-  let fruit=null, shoot=null, carving=null;
+  let fruit=null, shoot=null, carving=null, dryCanopy=null, fallen=null;
   if(state==='dry'){
     // Time finished, work not done. Brown, thin, clearly dry. Not horror,
     // and the green shoot beside it is still alive.
@@ -2055,19 +2142,30 @@ function buildTree(tree){
       depthPacking:THREE.RGBADepthPacking,map:dryLeafTexture,alphaTest:.18});
     canopy.count=Math.max(45,Math.floor(fullLeaves*.20));
     shoot=makeShoot(tree); group.add(shoot);
+    fallen=makeFallenLeaves(tree,grown); group.add(fallen);
   }else if(state==='recovering'){
-    // Tried again. Green is back, leaves still filling in, shoot stays.
-    const retry=plantedDate(tree.retryAt);
-    const back=retry?clamp((ageNow()-retry)/86400000/30,0,1):1;
-    canopy.count=Math.max(70,Math.floor(fullLeaves*lerp(.48,1,back)));
+    /* Tried again. The tree does not turn green in one day: dry leaves
+       thin out and new green fills in, both in step with the new time
+       the person gave their work. The fallen leaves under it stay. */
+    const back=recoveryProgress(tree);
+    canopy.count=Math.max(35,Math.floor(fullLeaves*lerp(.10,1,back)));
+    dryCanopy=new THREE.InstancedMesh(canopy.geometry,dryLeafMaterial,maxLeaves);
+    { const m=new THREE.Matrix4();
+      for(let i=0;i<maxLeaves;i++){ canopy.getMatrixAt(maxLeaves-1-i,m); dryCanopy.setMatrixAt(i,m); } }
+    dryCanopy.instanceMatrix.needsUpdate=true;
+    dryCanopy.count=Math.floor(fullLeaves*.22*(1-back));
+    dryCanopy.castShadow=!FOREST_BIG;
+    plant.add(dryCanopy);
     shoot=makeShoot(tree); shoot.scale.setScalar(1.25); group.add(shoot);
+    fallen=makeFallenLeaves(tree,grown); group.add(fallen);
   }else canopy.count=fullLeaves;
+  if(state==='done' && tree.retries){ fallen=makeFallenLeaves(tree,grown); group.add(fallen); }
   if(state==='done'){
     fruit=makeFruit(tree,structure.anchors,currentScale,structure.height,kind);
     group.add(fruit);
   }
-  group.add(makeTreeCare(tree,grown));
-  if(tree.goal || tree.founder){
+  if(!FOREST_BIG) group.add(makeTreeCare(tree,grown)); // stone rings are the first thing a full forest can lose
+  if((tree.goal || tree.founder) && !CARVING_LAZY){
     carving=carvedWriting(tree,structure);
     plant.add(carving); // in the plant, so it grows with the trunk
   }
@@ -2084,12 +2182,12 @@ function buildTree(tree){
   const hitWidth=Math.max(.42,grown);
   hit.scale.set(hitWidth,hitHeight/structure.height,hitWidth);
   hit.position.y=hitHeight/2;
-  hit.userData.tree=tree;
+  hit.userData.tree=tree; hit.visible=false; // raycast still finds it, the phone does not draw it
   group.add(hit);
 
   group.userData={
     tree,plant,canopy,label,hit,height:structure.height,baseScale,currentScale,
-    ageDays,grown,state,fruit,shoot,carving,effectiveType:kind,revealed,fullLeaves,maxLeaves,phase:rnd()*Math.PI*2,
+    ageDays,grown,state,fruit,shoot,carving,structure,dryCanopy,fallen,effectiveType:kind,revealed,fullLeaves,maxLeaves,phase:rnd()*Math.PI*2,
     growStart:0,growing:false  };
   /* No random turning now. The carving is on the front of the trunk, so
      a person who taps their tree is taken to the side where it can be read.
@@ -2115,9 +2213,34 @@ const SPOTS=(()=>{
     spots.push(p);
   }
   // Keep the first six visible and welcoming; scatter the rest naturally.
+  // These first 64 spots are exactly where they always were, so nobody's
+  // saved demo tree moves because the land got bigger.
   const rest=spots.splice(6);
   for(let i=rest.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [rest[i],rest[j]]=[rest[j],rest[i]]; }
-  return spots.concat(rest);
+  const land=spots.concat(rest);
+  /* The rest of the 999: a loose planting grid from the old fence out to
+     the new one, every spot nudged by hand so it does not look like graph
+     paper, none of them on the dirt path. Ordered from the middle
+     outwards, because a forest should fill from the first tree, not
+     appear in lonely corners. An empty spot costs nothing: no mesh, no
+     marker, only these two numbers. */
+  const out=seeded('rootwish-999-spots'), spacing=4.8, candidates=[];
+  const rowH=spacing*Math.sqrt(3)/2;
+  for(let row=0,z=-93;z<=93;row++,z+=rowH)
+    for(let x=-93+(row%2)*spacing/2;x<=93;x+=spacing){
+      const p=new THREE.Vector3(x+range(out,-.45,.45),0,z+range(out,-.45,.45));
+      const d=Math.hypot(p.x,p.z);
+      if(d<40.5 || d>93) continue;
+      if(p.z>2 && Math.abs(p.x-2.5)<2.1) continue; // keep the path clear
+      candidates.push({p,key:d+range(out,-2.5,2.5)});
+    }
+  candidates.sort((a,b)=>a.key-b.key);
+  for(const {p} of candidates){
+    if(land.length>=998) break;
+    if(land.some(q=>q.distanceTo(p)<4.2)) continue;
+    land.push(p);
+  }
+  return land;
 })();
 const CAPACITY=SPOTS.length+1;
 
@@ -2150,6 +2273,9 @@ function loadTrees(){
 }
 function saveTrees(){ try{localStorage.setItem(STORE_KEY,JSON.stringify(demoTrees));}catch{} }
 let demoTrees=loadTrees();
+{ const total=demoTrees.length+1;
+  TREE_DETAIL=total<=60?1:total<=150?.55:total<=400?.30:.18;
+  FOREST_BIG=total>90; CARVING_LAZY=total>120; }
 const treeGroups=[];
 const hitMeshes=[];
 let selected=null;
@@ -2181,7 +2307,7 @@ function updateCounter(){
   document.getElementById('treeCountLabel').textContent=total===1?'tree so far':'trees so far';
   document.getElementById('spotCount').textContent=(CAPACITY-total)+' spots still empty';
   document.getElementById('plantBtn').disabled=total>=CAPACITY;
-  document.getElementById('plantBtn').textContent=total>=CAPACITY?'All 65 spots are full':'Plant my tree (demo)';
+  document.getElementById('plantBtn').textContent=total>=CAPACITY?'All 999 spots are full':'Plant my tree (demo)';
   updateWildlife(total);
   refreshPetals();
 }
@@ -2640,10 +2766,16 @@ function selectTree(group,show=true){
   selected=group;
   if(!group){ card.classList.remove('show'); selectionRing.visible=false; renderTimer(null); return; }
   const tree=group.userData.tree;
+  /* In a very full forest the carving is cut when you actually come to
+     the tree, not 999 canvas pictures at loading time. */
+  if(!group.userData.carving && (tree.goal || tree.founder)){
+    group.userData.carving=carvedWriting(tree,group.userData.structure);
+    group.userData.plant.add(group.userData.carving);
+  }
   document.getElementById('tcName').textContent=tree.name;
   const planted=plantingDateInWords(tree.plantedAt);
   document.getElementById('tcMeta').textContent=[
-    group.userData.revealed?TYPES[treeTypeOf(tree)]+' tree':'young tree, not known yet',tree.country,tree.founder?'first tree':'demo tree',
+    'tree no. '+treeNumberOf(tree),group.userData.revealed?TYPES[treeTypeOf(tree)]+' tree':'young tree, not known yet',tree.country,tree.founder?'first tree':'demo tree',
     planted?'planted '+planted:'',ageInWords(treeAgeDays(tree))
   ].filter(Boolean).join(' · ');
   document.getElementById('tcMsg').textContent=tree.message?'“'+tree.message+'”':'';
@@ -2657,8 +2789,8 @@ function selectTree(group,show=true){
   else if(state==='done') status='Done on '+dateAndTimeInWords(tree.doneAt)+'. That is why fruit is on this tree.'+
     (tree.retries?' This person tried again '+tree.retries+(tree.retries===1?' time.':' times.'):'');
   else if(state==='dry') status='Time was till '+dateAndTimeInWords(tree.deadline)+', and '+timeLeftInWords(tree)+
-    '. So the tree has dried. Look beside it. One small green shoot is still standing. It is alive, so do not stop here.';
-  else if(state==='recovering') status='This tree had dried. Then this person tried again, so green is coming back slowly. Time till '+
+    '. So the tree has dried, and its leaves are lying under it. Look beside it. One small green shoot is still standing. It is alive, so do not stop here.';
+  else if(state==='recovering') status='This tree had dried. Then this person tried again, so green is coming back slowly, with the new time. The dry leaves under it stay there, to remember where the new start began. Time till '+
     dateAndTimeInWords(tree.deadline)+'.';
   else status='Time till '+dateAndTimeInWords(tree.deadline)+
     '. Do the work, come back and press I did it. Fruit will come.';
@@ -2724,13 +2856,42 @@ renderer.domElement.addEventListener('pointerup',e=>{
   }
 });
 
+/* Find one tree in 999, by number or by name, and walk to it. */
+const findCard=document.getElementById('findCard');
+document.getElementById('findBtn').addEventListener('click',()=>{
+  findCard.classList.toggle('show');
+  if(findCard.classList.contains('show') && !coarse)
+    setTimeout(()=>document.getElementById('findInput').focus(),200);
+});
+document.getElementById('closeFind').addEventListener('click',()=>findCard.classList.remove('show'));
+document.getElementById('findForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=document.getElementById('findInput').value.trim();
+  if(!q) return;
+  let group=null, matches=[];
+  if(/^#?\d+$/.test(q)){
+    const n=Number(q.replace('#',''));
+    group=treeGroups.find(g=>treeNumberOf(g.userData.tree)===n)||null;
+    if(!group){ toast(n>=1&&n<=CAPACITY?'Tree no. '+n+' is still an empty spot. Nobody has planted it yet.':
+      'There are only '+CAPACITY+' spots in this land.'); return; }
+  }else{
+    const low=q.toLowerCase();
+    matches=treeGroups.filter(g=>g.userData.tree.name.toLowerCase().includes(low));
+    group=matches.find(g=>g.userData.tree.name.toLowerCase()===low)||matches[0]||null;
+    if(!group){ toast('No tree with that name here yet.'); return; }
+  }
+  findCard.classList.remove('show');
+  selectTree(group); focusTree(group);
+  if(matches.length>1) toast(matches.length+' trees have that name. This is tree no. '+treeNumberOf(group.userData.tree)+'.');
+});
+
 const panel=document.getElementById('panel');
 document.getElementById('openPanel').addEventListener('click',()=>{
   panel.classList.add('open');
   if(!coarse) setTimeout(()=>document.getElementById('name').focus(),260); // no keyboard jumping up on a phone
 });
 document.getElementById('closePanel').addEventListener('click',()=>panel.classList.remove('open'));
-addEventListener('keydown',e=>{ if(e.key==='Escape'){ panel.classList.remove('open'); selectTree(null); } });
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ panel.classList.remove('open'); findCard.classList.remove('show'); selectTree(null); } });
 
 let toastTimer;
 function toast(message){
@@ -2740,7 +2901,7 @@ function toast(message){
 
 document.getElementById('plantForm').addEventListener('submit',e=>{
   e.preventDefault();
-  if(demoTrees.length>=SPOTS.length){ toast('All 65 spots are full. In the real version I will open new land.'); return; }
+  if(demoTrees.length>=SPOTS.length){ toast('All 999 spots are full. That is the whole forest.'); return; }
   const name=document.getElementById('name').value.trim().slice(0,40);
   if(!name) return;
   const tree={
@@ -2767,7 +2928,7 @@ document.getElementById('plantForm').addEventListener('submit',e=>{
 
 document.getElementById('shareBtn').addEventListener('click',async()=>{
   try{
-    if(navigator.share) await navigator.share({title:'Rootwish',text:'Rootwish. It started with one tree on 14 Dec 2026.',url:location.href});
+    if(navigator.share) await navigator.share({title:'Rootwish',text:'Rootwish. 999 spots, one tree each, and your goal carved on the trunk. It started with one tree on 14 Dec 2026. Demo only for now; when payment opens it will be ₹99 in India, $2 outside.',url:location.href});
     else{ await navigator.clipboard.writeText(location.href); toast('Link copied.'); }
   }catch{ /* user cancelled share */ }
 });
@@ -2805,10 +2966,14 @@ function animate(){
      Clamping the target, not shoving the camera after the controls have
      already moved it, is what keeps pinch zoom smooth. */
   const tr=Math.hypot(controls.target.x,controls.target.z);
-  if(tr>38){ controls.target.x*=38/tr; controls.target.z*=38/tr; }
+  if(tr>93){ controls.target.x*=93/tr; controls.target.z*=93/tr; }
   controls.target.y=clamp(controls.target.y,
     groundHeight(controls.target.x,controls.target.z)+.7,12);
   controls.update();
+  /* One shadow patch, walking with you. Covering all 999 spots at once
+     would make every shadow a grey smudge and cost a phone dearly. */
+  sun.target.position.set(controls.target.x,0,controls.target.z);
+  sun.position.copy(sun.target.position).addScaledVector(sunDirection,75);
   const minY=groundHeight(camera.position.x,camera.position.z)+.55;
   if(camera.position.y<minY) camera.position.y=minY;
 
@@ -2873,6 +3038,11 @@ setInterval(()=>{
       u.plant.scale.setScalar(u.currentScale);
       if(u.state==='growing' || u.state==='none')
         u.canopy.count=Math.min(u.maxLeaves,Math.max(120,Math.floor(u.maxLeaves*lerp(.66,1,grown))));
+      if(u.state==='recovering'){
+        const back=recoveryProgress(tree);
+        u.canopy.count=Math.max(35,Math.floor(u.fullLeaves*lerp(.10,1,back)));
+        if(u.dryCanopy) u.dryCanopy.count=Math.floor(u.fullLeaves*.22*(1-back));
+      }
     }
   }
   if(selected && card.classList.contains('show'))

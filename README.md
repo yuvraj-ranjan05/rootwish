@@ -8,7 +8,7 @@ old browser storage key is kept on purpose so nobody's saved demo trees
 disappear because the name changed.
 
 A real-time 3D prototype by **Yuvraj Ranjan** (India). The idea: anyone in
-the world pays **$1** to plant their own virtual tree on one shared piece of
+the world pays **₹99 in India, $2 outside** to plant their own virtual tree on one shared piece of
 land on the internet — with their name, and one thing they want to do
 written on the tree itself. Early
 trees stand alone in an empty meadow. As more people join, the land fills up
@@ -115,8 +115,7 @@ many days are left.
   leaves, clearly dry. But one small green shoot is standing beside it, and
   the tag says it plainly: it is alive, so do not stop here.
 - **You try again:** write the same work or new work, give a new time, press
-  "I will try again". Green comes back slowly over about a month, the shoot
-  stays, and trying again has its own certificate. If you finish after
+  "I will try again". Green comes back slowly in step with the new time, dry leaves thin out as new green fills in, the shoot stays, and the dry leaves that fell stay lying under the tree as a reminder of where the new start began (Yuvraj's idea, 15 Dec 2026 night), and trying again has its own certificate. If you finish after
   that, fruit comes and you get the done certificate also, with how many
   times you tried again written on it. Doing it late is also allowed.
 
@@ -198,7 +197,7 @@ Now it is made like a real place:
   trunk itself, and the card is a paper tag.
 - Wood grain and paper marks are made in code (SVG turbulence), so still no
   image files and hosting is still almost zero cost.
-- Words are plain and specific. Started 14 Dec 2026, 65 spots, first tree is
+- Words are plain and specific. Started 14 Dec 2026, 999 spots, first tree is
   Yuvraj's. No big slogans.
 
 Fonts, all free on Google Fonts:
@@ -222,7 +221,7 @@ place somebody made and takes care of.
 1. You open the website and stand in a meadow with one tree.
 2. You write your name, choose oak, pine, cherry or willow, write one thing
    you will do, and give your own time for it.
-3. In the real version you pay $1, and your tree is planted in an empty spot.
+3. In the real version you pay ₹99 in India or $2 outside, and your tree is planted in an empty spot.
 4. Anyone can walk the camera around, tap any tree and read who planted it
    and what they wrote on it. If you do your work, fruit comes and you get a
    certificate. If your time finishes, the tree dries, one green shoot stays
@@ -232,7 +231,7 @@ place somebody made and takes care of.
 
 ## Honest limits — always say this clearly
 
-- **Payment is NOT live.** No money can be taken on this page. The $1 is the
+- **Payment is NOT live.** No money can be taken on this page. ₹99 / $2 is the
   future price only.
 - **Trees are virtual.** No real tree is planted, no carbon is saved, and
   this is not a charity. If a real planting partner is ever arranged, the
@@ -244,6 +243,23 @@ place somebody made and takes care of.
 - The 3D page needs internet for the Three.js library from a CDN, and a
   browser with WebGL. If WebGL cannot start, the page explains that and links
   to the older flat prototype.
+
+## 999 spots, and finding your tree
+
+Yuvraj raised the land from 65 to 999 spots on 15 Dec 2026 night. The
+first 64 spots are exactly where they always were, so no saved demo tree
+moves; the rest is a loose hand-nudged planting grid out to the new fence,
+ordered from the middle outwards, with the dirt path kept clear. An empty
+spot is only two numbers in a list, nothing is drawn for it. Press
+**Find a tree** and write a tree number or a name and the camera walks
+to it; an unplanted number says plainly that it is still empty. Every
+paper tag now shows its tree number.
+
+Honest limit: a forest with all 999 trees really planted has not been
+seen on a real phone. Trees are made lighter as the count grows (fewer
+leaves and branches, no stone rings, carving cut when you come to the
+tree, one shadow patch that walks with you), but the shared-backend
+version should still add proper distance detail before it fills up.
 
 ## Performance choices
 
@@ -284,14 +300,14 @@ comparison and as a no-WebGL fallback.
    because the goal is public writing. The table will also need the goal,
    deadline, done date, retry date and retry count, and only the owner of a
    tree must be able to press "I did it" or try again on it.
-3. **Payment account + KYC.** To legally receive $1 payments from other
+3. **Payment account + KYC.** To legally receive ₹99 / $2 payments from other
    countries in India, Yuvraj needs his own properly verified payment
    account and must check current rules for individuals, PAN/bank details
    and foreign inward remittance. Do not use someone else's account. Add
    Terms, a refund policy saying the tree is virtual, a privacy note and tax
    records.
-4. **Do the $1 maths first.** Fixed per-payment fees plus percentage and
-   currency conversion can eat a third or more of a single $1 payment.
+4. **Do the small-payment maths first.** Fixed per-payment fees plus percentage and
+   currency conversion can eat a third or more of a single small payment.
    Check current provider pricing. Honest options are thin margins for the
    story, bundles such as five trees, or a slightly higher price — never
    hidden charges.
@@ -301,14 +317,16 @@ comparison and as a no-WebGL fallback.
 
 ## Going live, and Google
 
-Title, description, Open Graph words and a favicon are in the page, with no
-fake claims and no fake image link. There is no robots.txt or sitemap.xml
-yet on purpose: both need the final live address, and writing a guessed
-address in them would be wrong. Once the live URL exists, add a robots.txt
-that allows the site and points to the sitemap, a sitemap.xml with the one
-real URL, and a canonical link in the page head. Google can then be told
-about it in Search Console; appearing in search still takes days, nobody
-can promise a date.
+Live since 15 Dec 2026 at https://yuvraj-ranjan05.github.io/rootwish/
+(GitHub Pages, free; repository https://github.com/yuvraj-ranjan05/rootwish).
+
+Title, description, Open Graph words, a canonical link with the real live
+address and a favicon are in the page, with no fake claims and no fake image
+link. robots.txt allows the site and points to sitemap.xml, which lists the
+one real URL. Honest limit: this is a github.io subfolder, so Google may
+not read a robots.txt inside the subfolder; the canonical link and sitemap
+still help, and the sitemap can be submitted in Google Search Console.
+Appearing in search still takes days, nobody can promise a date.
 
 ## Files
 
@@ -343,7 +361,7 @@ tapping a tree walks you to it, and a drag or pinch can no longer be
 mistaken for a tap.
 
 The land now has a dirt path to the first tree, a wooden fence round the
-65 spots with a gate and a stone ring round young trees (stakes and rope
+999 spots with a gate and a stone ring round young trees (stakes and rope
 were removed, they looked like scaffolding),
 green hills with a forest texture instead of pale fog mounds, small grass
 instead of dark clumps, no name floating in the air, the goal carved into
