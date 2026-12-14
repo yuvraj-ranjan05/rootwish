@@ -156,6 +156,10 @@
     font-family:Kalam,cursive;font-weight:700;font-size:18px;padding:7px 9px}
   .retry-price{font-size:13.5px;line-height:1.45;color:#454134;margin:11px 0 0}
   .retry-price b{color:var(--blue-ink)}
+  .last-words{font-size:14px;line-height:1.5;color:#454134;margin:2px 0 0}
+  .death-quote{font-family:Kalam,cursive;font-weight:700;font-size:19px;line-height:1.35;
+    color:var(--blue-ink);margin:3px 0 0}
+  .death-who{font-size:13px;font-weight:600;color:#6d6046;margin:3px 0 0;text-align:right}
   .retry-goal{width:100%;border:0;border-bottom:2px solid rgba(70,90,130,.45);
     background:transparent;color:var(--blue-ink);font-family:Kalam,cursive;
     font-size:19px;padding:3px 2px 1px;border-radius:0;outline:none}
@@ -379,7 +383,7 @@
       <option value="6m">6 months</option>
       <option value="12m">12 months</option>
     </select>
-    <p class="intro">There is no done button while your time is running, otherwise the timer means nothing. A long goal is counted in days, months and years, and its last day in hours. When the time finishes, tap your tree and it will ask you plainly: I did it, or I didn&rsquo;t. If you did it, fruit will come and you will get a certificate. If you didn&rsquo;t, the tree will dry, but one small green shoot will still be standing beside it. That shoot is there to tell you, do not stop. Try again, and trying again also has its own certificate.</p>
+    <p class="intro">There is no done button while your time is running, otherwise the timer means nothing. A long goal is counted in days, months and years, and its last day in hours. When the time finishes, tap your tree and it will ask you plainly: I did it, or I didn&rsquo;t. If you did it, fruit will come and you will get a certificate. If you didn&rsquo;t, the tree will dry, but one small green shoot will still be standing beside it. That shoot is there to tell you, do not stop. Try again, pick your time again, and trying again also has its own certificate. If you do not want to try again, you can say so on the dry tree, and then that tree dies there. Its spot, name and goal stay in the register.</p>
 
     <div class="price">
       <strong>&#8377;99 in India &middot; $2 outside</strong><span class="stamp">not open yet</span>
@@ -598,6 +602,28 @@ const GOAL_TIMES=[
   ['week','1 week'],['1m','1 month'],['3m','3 months'],['5m','5 months'],
   ['6m','6 months'],['12m','12 months']
 ];
+/* What a dying tree says, Yuvraj's idea, 15 Dec 2026 night. Short lines
+   only, every one checked against the book it came from, no internet
+   quotes with a famous name tied on afterwards. The tree's own id picks
+   its line, so it is the same line on every reload, for good.
+   Sources: Franklin, Poor Richard Improved 1748 / The Way to Wealth 1758;
+   Vivekananda, Complete Works vol. 1, "What is Religion", quoting the
+   Upanishads; Tennyson, "Ulysses" 1842; Longfellow, "A Psalm of Life"
+   1838; Dickinson, "Forever - is composed of Nows"; Marcus Aurelius,
+   Meditations 5.20 in George Long's 1862 translation. */
+const LAST_WORDS=[
+  ['Lost time is never found again.','Benjamin Franklin'],
+  ['Arise! Awake! and stop not until the goal is reached.','Swami Vivekananda, quoting the Upanishads'],
+  ['To strive, to seek, to find, and not to yield.','Alfred, Lord Tennyson'],
+  ['Act,\u2014 act in the living Present!','Henry Wadsworth Longfellow'],
+  ['Forever \u2014 is composed of Nows \u2014','Emily Dickinson'],
+  ['That which is an obstacle on the road helps us on this road.','Marcus Aurelius']
+];
+function quoteForTree(tree){
+  const id=String(tree&&tree.id||''); let h=2166136261;
+  for(let i=0;i<id.length;i++){ h^=id.charCodeAt(i); h=Math.imul(h,16777619); }
+  return LAST_WORDS[Math.abs(h)%LAST_WORDS.length];
+}
 function addMonths(date,months){
   const d=new Date(date), day=d.getDate();
   d.setDate(1); d.setMonth(d.getMonth()+months);
@@ -618,6 +644,9 @@ function deadlineFromChoice(choice,now=new Date()){
 }
 function goalState(tree,now=ageNow()){
   if(!tree || !tree.goal) return 'none';
+  /* A tree whose person said they will not try again is dead for good.
+     No clock, no button and no reload brings it back. */
+  if(plantedDate(tree.diedAt)) return 'dead';
   if(tree.doneAt) return 'done';
   /* Dry is an answer a person gave, never something the clock decides
      for them. An older tree whose time passed under the old rule has
@@ -2173,14 +2202,17 @@ function buildTree(tree){
   const fullLeaves=Math.max(120,Math.floor(maxLeaves*lerp(.66,1,grown)));
   const state=goalState(tree);
   let fruit=null, shoot=null, carving=null, dryCanopy=null, fallen=null;
-  if(state==='dry'){
-    // Time finished, work not done. Brown, thin, clearly dry. Not horror,
-    // and the green shoot beside it is still alive.
+  if(state==='dry' || state==='dead'){
+    /* Dry: brown, thin, clearly dry, and the green shoot beside it is
+       still alive. Dead: the person said they will not try again, so
+       almost every leaf is on the ground and the shoot is gone too.
+       The tree itself stays standing in its own spot. */
     canopy.material=dryLeafMaterial;
     canopy.customDepthMaterial=new THREE.MeshDepthMaterial({
       depthPacking:THREE.RGBADepthPacking,map:dryLeafTexture,alphaTest:.18});
-    canopy.count=Math.max(45,Math.floor(fullLeaves*.20));
-    shoot=makeShoot(tree); group.add(shoot);
+    canopy.count=state==='dead'?Math.max(18,Math.floor(fullLeaves*.07))
+                               :Math.max(45,Math.floor(fullLeaves*.20));
+    if(state==='dry'){ shoot=makeShoot(tree); group.add(shoot); }
     fallen=makeFallenLeaves(tree,grown); group.add(fallen);
   }else if(state==='recovering'){
     /* Tried again. The tree does not turn green in one day: dry leaves
@@ -2298,7 +2330,7 @@ function loadTrees(){
       type:TYPES[t.type]?t.type:'', plantedAt:String(t.plantedAt||''),
       goal:String(t.goal||'').slice(0,90), deadline:String(t.deadline||''),
       doneAt:String(t.doneAt||''), missedAt:String(t.missedAt||''),
-      retryAt:String(t.retryAt||''),
+      retryAt:String(t.retryAt||''), diedAt:String(t.diedAt||''),
       retries:Math.max(0,Math.min(99,Number(t.retries)||0))
       };
     }).map(t=>{
@@ -2308,6 +2340,7 @@ function loadTrees(){
       if(t.doneAt && !plantedDate(t.doneAt)) t.doneAt='';
       if(t.missedAt && !plantedDate(t.missedAt)) t.missedAt='';
       if(t.retryAt && !plantedDate(t.retryAt)) t.retryAt='';
+      if(t.diedAt && !plantedDate(t.diedAt)) t.diedAt='';
       return t;
     }).slice(0,SPOTS.length);
   }catch{ return []; }
@@ -2715,6 +2748,14 @@ function markMissed(group){
   toast('The tree has dried. Look beside it, the green shoot is still there.');
   return fresh;
 }
+function letTreeDie(group){
+  const tree=group.userData.tree;
+  tree.diedAt=new Date().toISOString();
+  saveTrees();
+  const fresh=replaceTree(group);
+  toast('This tree has died here. Its name stays in the register.');
+  return fresh;
+}
 function tryAgain(group,goal,choice){
   const tree=group.userData.tree;
   if(goal && goal.trim()) tree.goal=goal.trim().slice(0,90);
@@ -2756,6 +2797,18 @@ function renderCardActions(group,state){
       ()=>downloadCertificate(tree,'retry')));
     return;
   }
+  if(state==='dead'){
+    /* The last thing this tree says. It was there at the moment it died,
+       and it stays written on the tag afterwards. Nothing to press. */
+    const q=quoteForTree(tree);
+    const head=document.createElement('div'); head.className='tc-head';
+    head.textContent='What this tree said when it died'; box.appendChild(head);
+    const words=document.createElement('p'); words.className='death-quote';
+    words.textContent='\u201C'+q[0]+'\u201D'; box.appendChild(words);
+    const who=document.createElement('p'); who.className='death-who';
+    who.textContent='\u2014 '+q[1]; box.appendChild(who);
+    return;
+  }
   if(state==='dry'){
     const label=document.createElement('label');
     label.textContent='Write it again, same work or new work';
@@ -2764,7 +2817,7 @@ function renderCardActions(group,state){
     input.className='retry-goal'; input.maxLength=90; input.value=tree.goal;
     box.appendChild(input);
     const when=document.createElement('label');
-    when.textContent='How much time this time?';
+    when.textContent='Pick your time again. How much time this time?';
     box.appendChild(when);
     const select=timeSelect(); box.appendChild(select);
     const price=document.createElement('p'); price.className='retry-price';
@@ -2772,6 +2825,20 @@ function renderCardActions(group,state){
     box.appendChild(price);
     box.appendChild(makeButton('I will try again','primary',
       ()=>tryAgain(group,input.value,select.value)));
+    box.appendChild(makeButton('I will not try again','paper-link',()=>{
+      /* Asked once, in plain words, on the same paper. A wrong tap on a
+         phone must not kill a tree for good. */
+      box.textContent='';
+      const words=document.createElement('p'); words.className='last-words';
+      words.textContent='Are you sure? If you say yes, this tree dies here. '+
+        'The green shoot will go also, and nobody can bring this tree back. '+
+        'Its spot, your name and your goal will stay in the register.';
+      box.appendChild(words);
+      box.appendChild(makeButton('Yes, let this tree die here','didnt',
+        ()=>letTreeDie(group)));
+      box.appendChild(makeButton('No, go back','paper-link',
+        ()=>renderCardActions(group,'dry')));
+    }));
     return;
   }
   if(state==='waiting'){
@@ -2792,6 +2859,7 @@ function renderTimer(tree,state){
   const box=document.getElementById('tcTimer');
   box.textContent='';
   if(!tree || tree.founder || !tree.goal) return;
+  if(state==='dead') return; // no timer on a dead tree
   if(state==='dry' || state==='waiting'){
     const el=document.createElement('div'); el.className='timer-over';
     el.textContent='Time is over'; box.appendChild(el); return;
@@ -2852,11 +2920,13 @@ function selectTree(group,show=true){
     '. Did you do the work? This tree is waiting for your answer. Nothing will change until you say.';
   else if(state==='dry') status='Time was till '+dateAndTimeInWords(tree.deadline)+
     '. It did not happen, so the tree has dried and its leaves are lying under it. One small green shoot is still alive beside it. Do not stop here.';
+  else if(state==='dead') status='This tree died here on '+dateAndTimeInWords(tree.diedAt)+
+    '. The work did not happen, and this person did not try again. Its dry leaves are still lying under it. This spot, this name and this goal stay in the register. Nobody can bring this tree back.';
   else if(state==='recovering') status='This tree had dried. Then this person tried again, so green is coming back slowly, with the new time. The dry leaves under it stay there, to remember where the new start began. Time till '+
     dateAndTimeInWords(tree.deadline)+'. When that time finishes, this tree will ask you.';
   else status='Time till '+dateAndTimeInWords(tree.deadline)+
     '. The question will come when the time finishes. Till then, the tree is growing with your time.';
-  if(tree.goal && !group.userData.revealed && state!=='done' && state!=='dry' && state!=='waiting')
+  if(tree.goal && !group.userData.revealed && state!=='done' && state!=='dry' && state!=='dead' && state!=='waiting')
     status+=' Nobody knows yet what tree this will become. It will show itself as it grows.';
   document.getElementById('tcStatus').textContent=status;
   renderTimer(tree,state);
@@ -2975,7 +3045,7 @@ document.getElementById('plantForm').addEventListener('submit',e=>{
     plantedAt:new Date().toISOString(),
     goal:document.getElementById('goal').value.trim().slice(0,90),
     deadline:deadlineFromChoice(document.getElementById('goalTime').value||'5m'),
-    doneAt:'', missedAt:'', retryAt:'', retries:0
+    doneAt:'', missedAt:'', retryAt:'', diedAt:'', retries:0
   };
   if(!tree.goal){ toast('Write one thing you will do. That is the whole tree.'); return; }
   const spot=SPOTS[demoTrees.length];

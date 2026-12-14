@@ -122,12 +122,24 @@ many days are left.
 - **You didn't:** only then the tree dries. Brown, thin
   leaves, clearly dry. But one small green shoot is standing beside it, and
   the tag says it plainly: it is alive, so do not stop here.
-- **You try again:** write the same work or new work, give a new time, press
+- **You try again:** write the same work or new work, pick your time again from the same
+  choices as planting, press
   "I will try again". Green comes back slowly in step with the new time, dry leaves thin out as new green fills in, the shoot stays, and the dry leaves that fell stay lying under the tree as a reminder of where the new start began (Yuvraj's idea, 15 Dec 2026 night), and trying again has its own certificate. If you finish after
   that, fruit comes and you get the done certificate also, with how many
   times you tried again written on it. When payment starts, trying again
   will cost 60% of the first price: ₹59 in India, $1.20 outside. Payment is
   not open, so demo trying again is free.
+- **You do not try again:** the dry tree's tag also says "I will not try
+  again". It asks once, in plain words. Say yes and that tree dies there
+  for good: almost every leaf on the ground, the green shoot gone, no
+  timer and no button to bring it back. The spot is not freed and the
+  tree is not deleted; its spot, name and goal stay in the register. As
+  it dies it says one short line by a famous person, checked against the
+  book it came from (Franklin, Vivekananda quoting the Upanishads,
+  Tennyson, Longfellow, Dickinson, or Marcus Aurelius in George Long's
+  translation), fixed for that tree and kept on its paper tag afterwards.
+  A dry tree whose person has not chosen yet simply stays dry, shoot and
+  all, until they choose.
 
 Yuvraj's first tree has no goal written on it yet. We did not invent one
 for him, and his private targets do not go on a public tree. When he writes
