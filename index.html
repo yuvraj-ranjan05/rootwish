@@ -327,6 +327,7 @@
 
 <div class="hint">Drag &middot; pinch to zoom &middot; tap a tree</div>
 <div class="actions">
+  <button class="plank" id="soundBtn" type="button" aria-pressed="false">Sound: off</button>
   <button class="plank" id="findBtn" type="button">Find a tree</button>
   <button class="plank" id="resetView" type="button">Back to start</button>
   <button class="primary" id="openPanel" type="button">Plant your tree &middot; &#8377;99 / $2</button>
@@ -456,6 +457,202 @@ try{
   ]);
 }catch{}
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sound, made here, no files ----------
+   Wind, leaves, a bird now and then, paper and a little wood. Every sound
+   is generated with WebAudio in this page: no audio file, no copyrighted
+   recording, nothing heavy for a phone to download. It starts OFF, so the
+   forest never blasts anybody; the painted plank turns it on, and that
+   choice is remembered in this browser. Browsers also refuse sound before
+   a tap, so a remembered "on" waits quietly for the first tap or key.
+   If a person has asked their phone for reduced motion, there is no
+   running wind or birds at all, only the small sounds for things they
+   themselves press. */
+const forestSound=(()=>{
+  const KEY='rootwish-sound';
+  let on=false;
+  try{ on=localStorage.getItem(KEY)==='on'; }catch{}
+  let ctx=null, master=null, ambient=null, effects=null, noiseBuffer=null;
+  let ambientNodes=[], birdTimer=null;
+  const heard={}; // counts only, so the forest can be checked without ears
+  const btn=document.getElementById('soundBtn');
+
+  function paintButton(){
+    btn.textContent='Sound: '+(on?'on':'off');
+    btn.setAttribute('aria-pressed',String(on));
+  }
+  function makeNoise(){
+    const len=ctx.sampleRate*3, buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0); let last=0;
+    for(let i=0;i<len;i++){
+      const white=Math.random()*2-1;
+      last=(last+.035*white)/1.035;          // softened, more air than hiss
+      d[i]=last*3.2+white*.16;
+    }
+    return buf;
+  }
+  function ensure(){
+    if(!on) return false;
+    try{
+      if(!ctx){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC) return false;
+        ctx=new AC();
+        const soft=ctx.createDynamicsCompressor();
+        soft.threshold.value=-24; soft.ratio.value=4;
+        master=ctx.createGain(); master.gain.value=.9;
+        ambient=ctx.createGain(); ambient.gain.value=1;
+        effects=ctx.createGain(); effects.gain.value=1;
+        ambient.connect(master); effects.connect(master);
+        master.connect(soft); soft.connect(ctx.destination);
+        noiseBuffer=makeNoise();
+      }
+      if(ctx.state==='suspended') ctx.resume().catch(()=>{});
+      return true;
+    }catch{ return false; }
+  }
+  function envelope(gain,at,peak,attack,hold,release){
+    gain.gain.setValueAtTime(.0001,at);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak,.0002),at+attack);
+    gain.gain.setValueAtTime(Math.max(peak,.0002),at+attack+hold);
+    gain.gain.exponentialRampToValueAtTime(.0001,at+attack+hold+release);
+  }
+  function noise(at,dur,{type='lowpass',freq=500,q=.6,peak=.05,attack=.02,slide=0,dest=null}={}){
+    const src=ctx.createBufferSource(); src.buffer=noiseBuffer; src.loop=true;
+    src.playbackRate.value=.85+Math.random()*.3;
+    const f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q;
+    if(slide) f.frequency.exponentialRampToValueAtTime(Math.max(60,slide),at+dur);
+    const g=ctx.createGain();
+    envelope(g,at,peak,attack,Math.max(0,dur-attack-.12),.12);
+    src.connect(f); f.connect(g); g.connect(dest||effects);
+    src.start(at,Math.random()*2); src.stop(at+dur+.2);
+  }
+  function tone(at,freq,dur,{type='sine',peak=.06,attack=.012,slide=0,dest=null}={}){
+    const o=ctx.createOscillator(); o.type=type; o.frequency.value=freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,at+dur);
+    const g=ctx.createGain(); envelope(g,at,peak,attack,0,dur);
+    o.connect(g); g.connect(dest||effects); o.start(at); o.stop(at+dur+.2);
+  }
+  /* a struck wooden note, not a phone notification */
+  function pluck(at,freq,peak=.075){
+    tone(at,freq,1.15,{type:'triangle',peak});
+    tone(at,freq*2,.55,{peak:peak*.28});
+    tone(at,freq*3,.22,{peak:peak*.08});
+    noise(at,.05,{type:'bandpass',freq:freq*4,q:1.2,peak:peak*.18,attack:.003});
+  }
+  function bird(at){
+    const base=2350+Math.random()*750, n=2+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++){
+      const t=at+i*(.19+Math.random()*.09), f=base*(1+(Math.random()-.5)*.12);
+      tone(t,f,.13,{peak:.022,attack:.018,slide:f*(i%2?.86:1.18),dest:ambient});
+    }
+  }
+  function scheduleBird(){
+    clearTimeout(birdTimer);
+    if(!on || reducedMotion) return;
+    birdTimer=setTimeout(()=>{
+      if(on && ctx && !document.hidden){ bird(ctx.currentTime+.05); heard.bird=(heard.bird||0)+1; }
+      scheduleBird();
+    },7000+Math.random()*13000);
+  }
+  function startAmbient(){
+    if(reducedMotion || ambientNodes.length || !ctx) return;
+    const now=ctx.currentTime;
+    /* wind under everything, leaves above it, both breathing slowly and
+       never together, the way a real daytime field sounds */
+    for(const [freq,type,q,level,lfoHz,lfoDepth,rate] of [
+      [380,'lowpass',.5,.045,.07,.018,.8],
+      [2600,'bandpass',.45,.010,.11,.006,1.12]]){
+      const src=ctx.createBufferSource();
+      src.buffer=noiseBuffer; src.loop=true; src.playbackRate.value=rate;
+      const f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q;
+      const g=ctx.createGain(); g.gain.value=.0001;
+      g.gain.exponentialRampToValueAtTime(level,now+2.4); // comes in slowly
+      const lfo=ctx.createOscillator(); lfo.frequency.value=lfoHz;
+      const depth=ctx.createGain(); depth.gain.value=lfoDepth;
+      lfo.connect(depth); depth.connect(g.gain);
+      src.connect(f); f.connect(g); g.connect(ambient);
+      src.start(now,Math.random()*2); lfo.start(now);
+      ambientNodes.push(src,lfo);
+    }
+    heard.ambient=(heard.ambient||0)+1;
+    scheduleBird();
+  }
+  function stopAmbient(){
+    clearTimeout(birdTimer);
+    for(const n of ambientNodes){ try{n.stop();}catch{} }
+    ambientNodes=[];
+  }
+  function play(name){
+    if(!ensure()) return;
+    startAmbient();
+    heard[name]=(heard[name]||0)+1;
+    const t=ctx.currentTime+.01;
+    if(name==='paper'){
+      noise(t,.16,{type:'bandpass',freq:1700,q:.7,peak:.035,attack:.008,slide:900});
+    }else if(name==='tree'){
+      tone(t,132,.32,{type:'triangle',peak:.055,slide:104});
+      noise(t,.22,{type:'bandpass',freq:2300,q:.5,peak:.022,attack:.015});
+    }else if(name==='plant'){
+      tone(t,82,.5,{type:'sine',peak:.11,slide:58});                 // soil
+      noise(t+.02,.45,{freq:420,peak:.055,attack:.01,slide:180});
+      noise(t+.22,.7,{type:'bandpass',freq:2800,q:.45,peak:.028,attack:.08});
+      pluck(t+.34,329.63,.055);
+    }else if(name==='done'){
+      [329.63,392,493.88,659.25].forEach((f,i)=>pluck(t+i*.14,f,.062));
+      noise(t+.1,.9,{type:'bandpass',freq:3000,q:.4,peak:.018,attack:.12});
+      bird(t+.75);
+    }else if(name==='dry'){
+      noise(t,1.15,{type:'bandpass',freq:2400,q:.55,peak:.045,attack:.03,slide:750});
+      [0,.18,.39,.63].forEach((x,i)=>
+        noise(t+x,.16,{type:'bandpass',freq:1700-i*180,q:1,peak:.028,attack:.005}));
+      tone(t+.15,196,1.1,{type:'triangle',peak:.028,slide:174.61});
+    }else if(name==='retry'){
+      noise(t,.55,{type:'bandpass',freq:1200,q:.45,peak:.024,attack:.06,slide:2800});
+      pluck(t+.05,261.63,.055); pluck(t+.28,392,.06); pluck(t+.55,523.25,.045);
+    }else if(name==='death'){
+      /* quiet. The wind steps back, one low wooden note, dry leaves
+         settling. Nothing clever while a tree is dying. */
+      if(ambient){
+        ambient.gain.cancelScheduledValues(t);
+        ambient.gain.setValueAtTime(ambient.gain.value,t);
+        ambient.gain.linearRampToValueAtTime(.25,t+.35);
+        ambient.gain.linearRampToValueAtTime(1,t+3.4);
+      }
+      tone(t,98,2.8,{type:'triangle',peak:.065,attack:.02});
+      tone(t,196,1.7,{peak:.016,attack:.02});
+      noise(t+.25,1.4,{type:'bandpass',freq:1500,q:.5,peak:.02,attack:.08,slide:650});
+    }else if(name==='waiting'){
+      pluck(t,440,.038);
+    }
+  }
+  function setOn(value,fromTap=false){
+    on=!!value; paintButton();
+    try{ localStorage.setItem(KEY,on?'on':'off'); }catch{}
+    if(on){
+      if(ensure()){ startAmbient(); if(fromTap) play('paper'); }
+    }else{
+      stopAmbient();
+      if(ctx) ctx.suspend().catch(()=>{});
+    }
+  }
+  btn.addEventListener('click',()=>setOn(!on,true));
+  /* a remembered "on" still needs one real tap before a browser allows it */
+  const wake=()=>{ if(on && ensure()) startAmbient(); };
+  addEventListener('pointerdown',wake,{once:true});
+  addEventListener('keydown',wake,{once:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(!ctx) return;
+    if(document.hidden) ctx.suspend().catch(()=>{});
+    else if(on) ctx.resume().catch(()=>{});
+  });
+  paintButton();
+  const api={play,get on(){return on;},get state(){return ctx?ctx.state:'not started';},
+    get ambientOn(){return ambientNodes.length>0;},heard};
+  window.__rootwishSound=api;
+  return api;
+})();
+
 const coarse = matchMedia('(pointer: coarse)').matches;
 const isMobile = coarse || innerWidth < 760;
 const QUALITY = isMobile ? 0.62 : 1;
@@ -2736,6 +2933,7 @@ function markDone(group){
   tree.doneAt=new Date().toISOString();
   saveTrees();
   const fresh=replaceTree(group);
+  forestSound.play('done');
   downloadCertificate(tree,'done');
   toast('Fruit has come on your tree. Certificate downloaded.');
   return fresh;
@@ -2745,6 +2943,7 @@ function markMissed(group){
   tree.missedAt=new Date().toISOString();
   saveTrees();
   const fresh=replaceTree(group);
+  forestSound.play('dry');
   toast('The tree has dried. Look beside it, the green shoot is still there.');
   return fresh;
 }
@@ -2753,6 +2952,7 @@ function letTreeDie(group){
   tree.diedAt=new Date().toISOString();
   saveTrees();
   const fresh=replaceTree(group);
+  forestSound.play('death');
   toast('This tree has died here. Its name stays in the register.');
   return fresh;
 }
@@ -2764,6 +2964,7 @@ function tryAgain(group,goal,choice){
   tree.retries=(Number(tree.retries)||0)+1;
   saveTrees();
   const fresh=replaceTree(group);
+  forestSound.play('retry');
   downloadCertificate(tree,'retry');
   toast('Green is coming back. Tried again certificate downloaded.');
   return fresh;
@@ -2984,13 +3185,14 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const hit=raycaster.intersectObjects(hitMeshes,false)[0];
   if(hit){
     const group=treeGroups.find(g=>g.userData.hit===hit.object);
-    if(group){ selectTree(group); focusTree(group); }
+    if(group){ forestSound.play('tree'); selectTree(group); focusTree(group); }
   }
 });
 
 /* Find one tree in 999, by number or by name, and walk to it. */
 const findCard=document.getElementById('findCard');
 document.getElementById('findBtn').addEventListener('click',()=>{
+  forestSound.play('paper');
   findCard.classList.toggle('show');
   if(findCard.classList.contains('show') && !coarse)
     setTimeout(()=>document.getElementById('findInput').focus(),200);
@@ -3013,12 +3215,14 @@ document.getElementById('findForm').addEventListener('submit',e=>{
     if(!group){ toast('No tree with that name here yet.'); return; }
   }
   findCard.classList.remove('show');
+  forestSound.play('tree');
   selectTree(group); focusTree(group);
   if(matches.length>1) toast(matches.length+' trees have that name. This is tree no. '+treeNumberOf(group.userData.tree)+'.');
 });
 
 const panel=document.getElementById('panel');
 document.getElementById('openPanel').addEventListener('click',()=>{
+  forestSound.play('paper');
   panel.classList.add('open');
   if(!coarse) setTimeout(()=>document.getElementById('name').focus(),260); // no keyboard jumping up on a phone
 });
@@ -3053,6 +3257,7 @@ document.getElementById('plantForm').addEventListener('submit',e=>{
   const group=addTree(tree,spot,true);
   panel.classList.remove('open');
   e.target.reset();
+  forestSound.play('plant');
   selectTree(group);
   focusTree(group);
   toast('Done. Your work is written on your tree. No money taken.');
@@ -3160,7 +3365,7 @@ setInterval(()=>{
       if(before!==group) selectTree(before && treeGroups.includes(before)?before:null,cardShown);
       else if(!cardShown) card.classList.remove('show');
       if(fresh.userData.state==='waiting')
-        toast('Time finished. One tree is waiting for its answer.');
+        { forestSound.play('waiting'); toast('Time finished. One tree is waiting for its answer.'); }
       continue;
     }
     /* The tree grows with its own time, even while you are looking at it.

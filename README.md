@@ -43,6 +43,16 @@ You stand in the meadow at human height, not in front of a flat drawing.
   browser.
 - It is always day here, and animals come back when enough trees are really
   there. This is written below.
+- **Sound, only if you ask for it.** A painted "Sound: off" plank sits with
+  the other planks, and off is how the forest starts, so nobody is blasted.
+  Turn it on and there is soft wind, leaves and a bird now and then, plus
+  small sounds for paper, tapping a tree, planting, fruit, a tree drying,
+  trying again, and one quiet low note when a tree dies. Every sound is
+  generated with WebAudio in this page: no audio files, no copyrighted
+  recordings, nothing heavy to download. Your choice is remembered in this
+  browser, though a browser still needs one tap before it allows sound.
+  With reduced motion asked for, there is no running wind or birds, only
+  the small sounds for things you yourself press.
 
 This is real-time browser 3D, not a photograph. Close up, a careful eye can
 still see that leaves are textured cards and the land is procedural. Making
