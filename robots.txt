@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yuvraj-ranjan05.github.io/rootwish/sitemap.xml
