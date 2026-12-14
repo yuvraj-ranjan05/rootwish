@@ -1,0 +1,2889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Rootwish — plant a tree, write your goal on it</title>
+<meta name="description" content="Rootwish is a small 3D forest I started on 14 Dec 2026. Plant a virtual tree, carve your goal on the trunk and give it your own time. Do the work and fruit comes. Demo only, payment is not open yet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rootwish">
+<meta property="og:description" content="One empty piece of land on the internet. Plant a tree, write your goal on it, and watch it grow with your time. Demo only, payment is not open yet.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Kalam:wght@400;700&family=Yatra+One&display=swap" rel="stylesheet">
+<style>
+  /* UI art direction: a painted forest-department board and a paper register.
+     No glass, no pills, no gradient cards. Textures are SVG turbulence made
+     in code, so there are still no image files to download.
+     Fonts (all free, Google Fonts): Yatra One for the painted sign, Hind for
+     printed text, Kalam only where a person would write by hand. */
+  :root{
+    --board:#21452e; --board-dark:#17331f; --paint:#efe6cc; --paint-dim:#cfc5a4;
+    --paper:#f3ead2; --paper-2:#ece0c2; --ink:#2b2a24; --blue-ink:#27406e;
+    --red-ink:#a63a2e; --mustard:#d7a23c; --wood:#6d4c2c;
+    --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.22' numOctaves='3' seed='7'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)' opacity='0.20'/%3E%3C/svg%3E");
+    --speckle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.10'/%3E%3C/svg%3E");
+    --planks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='47'%3E%3Crect y='45' width='12' height='2' fill='%23000000' fill-opacity='0.42'/%3E%3Crect y='0' width='12' height='1' fill='%23ffffff' fill-opacity='0.08'/%3E%3C/svg%3E");
+    --rules:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='32'%3E%3Crect y='31' width='12' height='1' fill='%235a78a0' fill-opacity='0.22'/%3E%3C/svg%3E");
+    --margin-line:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='12'%3E%3Crect width='1' height='12' fill='%23b4503f' fill-opacity='0.40'/%3E%3C/svg%3E");
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#9fc3dd;
+    font-family:Hind,system-ui,sans-serif;color:var(--ink)}
+  #scene{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+  #scene:active{cursor:grabbing}
+  button{font:inherit}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
+    outline:3px solid #f0c75e;outline-offset:2px}
+
+  /* screws holding the boards up */
+  .screw{position:absolute;width:9px;height:9px;border-radius:50%;background:#96998e;
+    border:1px solid #55584f;box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 1px 1px rgba(0,0,0,.5)}
+  .screw::after{content:"";position:absolute;left:1px;right:1px;top:3.5px;height:1.5px;background:#4c4f47}
+  .screw.tl{top:6px;left:6px;transform:rotate(24deg)}
+  .screw.tr{top:6px;right:6px;transform:rotate(-38deg)}
+  .screw.bl{bottom:6px;left:6px;transform:rotate(71deg)}
+  .screw.br{bottom:6px;right:6px;transform:rotate(9deg)}
+
+  header{position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+    pointer-events:none;z-index:5}
+
+  /* entrance board, painted green like a forest department sign */
+  .board{position:relative;pointer-events:auto;background-color:var(--board);
+    background-image:var(--grain),var(--planks),var(--speckle);
+    border:3px solid #12261a;border-radius:4px;color:var(--paint);
+    box-shadow:inset 0 0 0 2px rgba(239,230,204,.55),inset 0 0 34px rgba(0,0,0,.38),
+               3px 5px 0 rgba(10,20,12,.35),0 10px 22px rgba(5,15,8,.35)}
+  .brand{padding:16px 20px 15px;max-width:min(360px,70vw);transform:rotate(-.6deg)}
+  h1{font-family:"Yatra One",Hind,sans-serif;font-weight:400;
+    font-size:clamp(34px,4.6vw,48px);line-height:1.04;margin:0;color:var(--paint);
+    text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+  .brand p{margin:8px 0 0;font-size:14px;line-height:1.42;color:#e2d9bd;max-width:30ch}
+  .painted-date{margin-top:9px;padding-top:7px;border-top:2px solid rgba(239,230,204,.4);
+    font-size:13px;font-weight:600;color:var(--paint-dim)}
+  /* small tin plate nailed on later, because payment is not open */
+  .tin-plate{display:inline-block;margin-top:10px;padding:4px 10px 3px;background-color:#ddd6bd;
+    background-image:var(--speckle);border:1px solid #8d8672;border-radius:2px;
+    color:var(--red-ink);font-family:Kalam,cursive;font-weight:700;font-size:15px;
+    transform:rotate(-1.4deg);box-shadow:1px 2px 3px rgba(0,0,0,.4)}
+
+  /* hand-updated count board */
+  .counter{padding:12px 18px 11px;text-align:center;min-width:128px;transform:rotate(.8deg)}
+  .count-head{font-family:"Yatra One",Hind,sans-serif;font-size:15px;color:var(--paint-dim)}
+  .counter strong{display:block;font-family:Kalam,cursive;font-weight:700;font-size:40px;
+    line-height:1.05;color:#fff6da;text-shadow:1px 1px 0 rgba(0,0,0,.4)}
+  .counter span{display:block;font-size:12.5px;line-height:1.35;color:#ddd2b2}
+  #spotCount{margin-top:5px;padding-top:5px;border-top:1px solid rgba(239,230,204,.35)}
+
+  .hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));
+    transform:translateX(-50%) rotate(-.4deg);z-index:4;pointer-events:none;white-space:nowrap;
+    background-color:#543d23;background-image:var(--grain),var(--speckle);
+    border:2px solid #38280f;border-radius:3px;color:#f0e3c2;font-size:13px;font-weight:600;
+    padding:5px 14px 4px;box-shadow:2px 3px 0 rgba(10,18,10,.35)}
+
+  .actions{position:fixed;right:14px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 52px));
+    display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:6}
+  /* painted planks, not pills */
+  .primary,.plank{cursor:pointer;border-radius:3px;background-image:var(--grain),var(--speckle)}
+  .primary{background-color:var(--mustard);border:3px solid #6e4d10;color:#33240a;
+    font-family:"Yatra One",Hind,sans-serif;font-size:18px;padding:11px 20px 9px;
+    transform:rotate(-1deg);
+    box-shadow:inset 0 0 0 2px rgba(255,246,214,.5),3px 4px 0 rgba(40,26,4,.45)}
+  .primary:hover{background-color:#e0ae47}
+  .primary:active{transform:rotate(-1deg) translateY(2px);box-shadow:inset 0 0 0 2px rgba(255,246,214,.5),1px 2px 0 rgba(40,26,4,.45)}
+  .primary:disabled{background-color:#a99a76;border-color:#6d6249;color:#4c4433;cursor:not-allowed}
+  .plank{background-color:var(--board);border:2px solid #12261a;color:var(--paint);
+    font-size:13.5px;font-weight:600;padding:7px 14px 6px;transform:rotate(.7deg);
+    box-shadow:2px 3px 0 rgba(10,20,12,.4)}
+  .plank:hover{background-color:#285236}
+
+  /* paper tag tied to a tree */
+  #treeCard{position:fixed;left:16px;bottom:max(52px,calc(env(safe-area-inset-bottom) + 52px));
+    width:min(300px,calc(100vw - 32px));z-index:6;background-color:var(--paper);
+    background-image:var(--speckle),var(--rules);border:1px solid #b3a37e;border-radius:2px;
+    padding:20px 18px 16px 26px;box-shadow:3px 5px 10px rgba(8,18,10,.4);
+    transform:rotate(-1.2deg) translateY(12px);opacity:0;pointer-events:none;transition:.22s ease}
+  #treeCard::before{content:"";position:absolute;top:8px;left:10px;width:11px;height:11px;
+    border-radius:50%;background:#8fa58c;border:2px solid #a08c62;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+  #treeCard.show{transform:rotate(-1.2deg);opacity:1;pointer-events:auto}
+  #treeCard .close{position:absolute;right:6px;top:2px;border:0;background:transparent;
+    color:#6d6046;font-size:24px;cursor:pointer;line-height:1;padding:6px}
+  #tcName{font-family:Kalam,cursive;font-weight:700;font-size:28px;line-height:1.15;
+    color:var(--blue-ink);padding-right:26px}
+  #tcMeta{font-size:13px;font-weight:600;color:#6d6046;margin-top:2px}
+  #tcMsg{font-family:Kalam,cursive;font-size:17px;line-height:1.45;color:#3c382c;margin:8px 0 0}
+  #treeCard{max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain}
+  .tc-head{font-size:12.5px;font-weight:700;color:#7a6c4d;margin-top:12px}
+  #tcGoal{font-family:Kalam,cursive;font-weight:700;font-size:20px;line-height:1.3;
+    color:var(--blue-ink);margin:1px 0 0}
+  #tcStatus{font-size:14px;line-height:1.5;color:#454134;margin:7px 0 0}
+  /* time left, written in ink boxes on the tag. Only years, months and
+     days. No clock, no seconds running in your face. */
+  #tcTimer:empty{display:none}
+  .timer-head{font-size:12.5px;font-weight:700;color:#7a6c4d;margin-top:12px}
+  .timer-boxes{display:flex;gap:7px;margin-top:4px}
+  .timer-box{flex:1;text-align:center;border:2px solid rgba(39,64,110,.55);
+    border-radius:3px 7px 3px 6px;padding:3px 2px 1px;background:rgba(255,250,232,.55)}
+  .timer-box:nth-child(1){transform:rotate(-.8deg)}
+  .timer-box:nth-child(2){transform:rotate(.6deg)}
+  .timer-box:nth-child(3){transform:rotate(-.4deg)}
+  .timer-box b{display:block;font-family:Kalam,cursive;font-weight:700;font-size:27px;
+    line-height:1.05;color:var(--blue-ink)}
+  .timer-box span{display:block;font-size:11px;font-weight:700;color:#7a6c4d;margin-top:-2px}
+  .timer-over{font-family:Kalam,cursive;font-weight:700;font-size:19px;color:var(--red-ink);
+    border:2px solid rgba(166,58,46,.6);border-radius:3px 7px 3px 6px;
+    padding:4px 10px 2px;display:inline-block;transform:rotate(-1.2deg);margin-top:10px}
+  #tcActions{margin-top:12px}
+  #tcActions label{margin:12px 0 2px;font-size:13px}
+  #tcActions .primary{width:100%;font-size:17px;margin-top:10px}
+  #tcActions .paper-link{display:block;width:100%;background:transparent;border:0;cursor:pointer;
+    font-size:14px;font-weight:700;color:#27432c;text-decoration:underline;
+    text-underline-offset:3px;padding:9px 2px 2px}
+  .time-pick{width:100%;margin-top:6px;background-color:#f8f1dc;background-image:var(--speckle);
+    border:1px solid #a08c62;border-radius:2px;color:#332f24;
+    font-family:Kalam,cursive;font-weight:700;font-size:18px;padding:7px 9px}
+  .retry-goal{width:100%;border:0;border-bottom:2px solid rgba(70,90,130,.45);
+    background:transparent;color:var(--blue-ink);font-family:Kalam,cursive;
+    font-size:19px;padding:3px 2px 1px;border-radius:0;outline:none}
+
+  /* the register book */
+  #panel{position:fixed;z-index:10;top:0;right:0;height:100%;height:100dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:min(400px,100vw);
+    background-color:var(--paper);
+    background-image:var(--speckle),var(--margin-line),var(--rules);
+    background-repeat:repeat,repeat-y,repeat;
+    background-position:0 0,40px 0,0 6px;
+    border-left:14px solid #5d3428;
+    box-shadow:-8px 0 26px rgba(5,12,7,.45),inset 6px 0 12px rgba(90,70,40,.18);
+    padding:max(24px,env(safe-area-inset-top)) 24px max(26px,env(safe-area-inset-bottom)) 56px;
+    overflow:auto;transform:translateX(106%);transition:transform .32s ease}
+  #panel.open{transform:none}
+  .register-no{font-size:13px;font-weight:600;color:#7a6c4d}
+  #panel h2{font-family:"Yatra One",Hind,sans-serif;font-weight:400;font-size:33px;
+    line-height:1.1;margin:2px 36px 4px 0;color:#27432c}
+  #panel .intro{font-size:15px;line-height:1.5;color:#454134;margin:6px 0 0}
+  #closePanel{position:absolute;right:12px;top:10px;border:0;background:transparent;
+    color:#6d6046;font-size:30px;line-height:1;cursor:pointer;padding:6px}
+  label{display:block;font-size:14px;font-weight:700;color:#4c4433;margin:20px 0 2px}
+  label .opt{font-weight:500;color:#857759}
+  /* you write on the ruled line, in blue pen */
+  input[type="text"],#name,#country,#goal,textarea{width:100%;border:0;
+    border-bottom:2px solid rgba(70,90,130,.45);background:transparent;
+    color:var(--blue-ink);font-family:Kalam,cursive;font-size:20px;
+    padding:3px 2px 1px;border-radius:0;outline:none}
+  #name:focus,#country:focus,#goal:focus,textarea:focus{border-bottom-color:var(--blue-ink)}
+  ::placeholder{color:rgba(39,64,110,.38)}
+  textarea{resize:vertical;min-height:64px;line-height:1.6}
+
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .type{position:relative}
+  .type input{position:absolute;opacity:0;inset:0;cursor:pointer}
+  .type span{position:relative;display:block;height:100%;background-color:#f8f1dc;
+    background-image:var(--speckle);border:1px solid #b3a37e;border-radius:2px;
+    padding:10px 12px 8px;cursor:pointer;box-shadow:1px 2px 3px rgba(90,70,40,.22)}
+  .type:nth-child(1) span{transform:rotate(-.7deg)}
+  .type:nth-child(2) span{transform:rotate(.6deg)}
+  .type:nth-child(3) span{transform:rotate(.5deg)}
+  .type:nth-child(4) span{transform:rotate(-.6deg)}
+  .type b{display:block;font-family:"Yatra One",Hind,sans-serif;font-weight:400;
+    font-size:19px;color:#27432c}
+  .type small{display:block;font-size:13px;line-height:1.35;color:#62583f;margin-top:1px}
+  .type input:checked+span{border:2px solid #4c6b3c;background-color:#fdf6df}
+  .type input:checked+span::after{content:"picked";position:absolute;right:6px;top:6px;
+    font-family:Kalam,cursive;font-weight:700;font-size:14px;color:var(--red-ink);
+    border:2px solid var(--red-ink);border-radius:3px;padding:0 6px;
+    transform:rotate(-9deg);opacity:.85}
+  .type input:focus-visible+span{outline:3px solid #f0c75e;outline-offset:2px}
+
+  .price{position:relative;margin:24px 0 18px;padding:12px 14px 10px;
+    border-top:2px solid #b3a37e;border-bottom:2px solid #b3a37e}
+  .price strong{font-family:Kalam,cursive;font-weight:700;font-size:34px;color:var(--blue-ink)}
+  .price p{margin:2px 0 0;font-size:14.5px;line-height:1.45;color:#454134}
+  .stamp{position:absolute;right:8px;top:12px;font-family:Kalam,cursive;font-weight:700;
+    font-size:17px;color:var(--red-ink);border:3px double var(--red-ink);border-radius:4px;
+    padding:1px 10px;transform:rotate(-8deg);opacity:.85}
+  #plantBtn{width:100%}
+
+  .note{position:relative;margin-top:22px;background-color:#f8f1dc;
+    background-image:var(--speckle),var(--rules);border:1px solid #b3a37e;
+    padding:14px 16px 12px;transform:rotate(-.5deg);
+    box-shadow:2px 3px 6px rgba(90,70,40,.25);font-size:14.5px;line-height:1.55;color:#3c382c}
+  .note::before{content:"";position:absolute;top:-9px;left:50%;width:74px;height:18px;
+    margin-left:-37px;background:rgba(216,199,150,.75);border-left:1px dashed rgba(120,100,60,.4);
+    border-right:1px dashed rgba(120,100,60,.4);transform:rotate(-2deg)}
+  .note b{color:#27432c}
+  .panel-links{display:flex;gap:10px;margin-top:18px}
+  .panel-links button{flex:1;background:transparent;border:0;cursor:pointer;
+    font-size:14px;font-weight:700;color:#27432c;text-decoration:underline;
+    text-underline-offset:3px;padding:8px 2px}
+  .panel-links button:hover{color:#16281a}
+
+  #toast{position:fixed;z-index:20;left:50%;top:18px;
+    transform:translate(-50%,-14px) rotate(-.8deg);background-color:var(--paper);
+    background-image:var(--speckle);border:1px solid #a08c62;border-radius:2px;
+    color:#332f24;font-family:Kalam,cursive;font-weight:700;font-size:17px;
+    padding:8px 18px 6px;box-shadow:3px 4px 9px rgba(8,18,10,.4);opacity:0;
+    pointer-events:none;transition:.22s ease;max-width:calc(100vw - 28px);text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0) rotate(-.8deg)}
+
+  #loading{position:fixed;inset:0;z-index:30;display:grid;place-items:center;
+    background-color:#1c3826;background-image:var(--grain),var(--planks),var(--speckle);
+    transition:opacity .6s ease}
+  #loading.done{opacity:0;pointer-events:none}
+  /* The loading board is a .board, and boards take touches. Without this
+     an invisible board stayed in the middle of the phone for ever and ate
+     every drag, pinch and tap there. This was the zoom bug. */
+  #loading.done *{pointer-events:none!important}
+  .loadbox{position:relative;text-align:center;color:var(--paint);padding:34px 42px 30px;
+    max-width:calc(100vw - 36px)}
+  .loadbox h2{font-family:"Yatra One",Hind,sans-serif;font-weight:400;font-size:36px;
+    line-height:1.1;margin:0;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+  .loadbox p{margin:12px 0 0;font-family:Kalam,cursive;font-size:18px;color:#e2d9bd}
+  .loadbox .small{font-family:Hind,sans-serif;font-size:13px;color:var(--paint-dim);margin-top:6px}
+
+  #fallback{position:fixed;inset:0;z-index:40;display:none;place-items:center;
+    background-color:#1c3826;background-image:var(--grain),var(--planks),var(--speckle);padding:20px}
+  #fallback .box{position:relative;max-width:500px;background-color:var(--paper);
+    background-image:var(--speckle),var(--rules);border:1px solid #a08c62;border-radius:2px;
+    padding:26px 28px;line-height:1.55;transform:rotate(-.6deg);
+    box-shadow:4px 6px 14px rgba(0,0,0,.4);font-size:15.5px}
+  #fallback h2{font-family:"Yatra One",Hind,sans-serif;font-weight:400;font-size:29px;
+    margin:0 0 8px;color:#27432c;line-height:1.15}
+  #fallback a{color:#27432c;font-weight:700}
+
+  @media(max-width:680px){
+    header{left:9px;right:9px;top:max(9px,env(safe-area-inset-top))}
+    .brand{padding:8px 12px 9px;max-width:60vw}
+    .brand h1{font-size:31px;line-height:1.02;letter-spacing:.01em}
+    .brand p{display:none}
+    .painted-date{margin-top:5px;padding-top:5px;font-size:11.5px}
+    .tin-plate{font-size:12.5px;margin-top:6px;padding:2px 8px 1px}
+    .counter{min-width:82px;padding:7px 10px 7px}
+    .counter strong{font-size:27px}
+    .count-head{font-size:12px}
+    .counter span{font-size:11px;line-height:1.25}
+    #spotCount{margin-top:3px;padding-top:3px}
+    .actions{right:11px;bottom:max(50px,calc(env(safe-area-inset-bottom) + 50px))}
+    .primary{font-size:17px;padding:10px 16px 8px}
+    #treeCard{left:11px;bottom:max(116px,calc(env(safe-area-inset-bottom) + 116px))}
+    .hint{font-size:12px;bottom:max(10px,env(safe-area-inset-bottom))}
+    #panel{width:100vw;padding-left:50px;background-position:0 0,34px 0,0 6px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="3D forest. Drag to look around. Tap a tree to see whose tree it is."></canvas>
+
+<header>
+  <section class="board brand">
+    <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+    <h1>Rootwish</h1>
+    <p>First tree is mine. There are 65 spots in this land. If people come and plant their tree, this empty place will slowly become a forest.</p>
+    <div class="painted-date">Started 14 Dec 2026 &middot; 65 spots &middot; Yuvraj</div>
+    <span class="tin-plate">Demo only &middot; payment not open</span>
+  </section>
+  <section class="board counter" aria-live="polite">
+    <i class="screw tl"></i><i class="screw tr"></i>
+    <div class="count-head">Count</div>
+    <strong id="treeCount">1</strong>
+    <span id="treeCountLabel">tree so far</span>
+    <span id="spotCount"></span>
+  </section>
+</header>
+
+<div class="hint">Drag &middot; pinch to zoom &middot; tap a tree</div>
+<div class="actions">
+  <button class="plank" id="resetView" type="button">Back to start</button>
+  <button class="primary" id="openPanel" type="button">Plant your tree &middot; $1</button>
+</div>
+
+<aside id="treeCard" aria-live="polite">
+  <button class="close" id="closeCard" type="button" aria-label="Close">&times;</button>
+  <div id="tcName"></div>
+  <div id="tcMeta"></div>
+  <p id="tcMsg"></p>
+  <div class="tc-head" id="tcGoalHead"></div>
+  <p id="tcGoal"></p>
+  <div id="tcTimer"></div>
+  <p id="tcStatus"></p>
+  <div id="tcActions"></div>
+</aside>
+
+<aside id="panel" aria-label="Forest register">
+  <button id="closePanel" type="button" aria-label="Close the register">&times;</button>
+  <div class="register-no">Forest register &middot; book no. 1</div>
+  <h2>Write your name,<br>plant your tree</h2>
+  <p class="intro">Write one thing you want to do. I will carve it on the trunk of your tree, the way people write on a real tree. Right now this is a demo, so your tree is saved only in this browser. Your friend will not see it yet.</p>
+
+  <form id="plantForm">
+    <label for="name">Your name</label>
+    <input id="name" name="name" maxlength="40" autocomplete="name" required placeholder="write here">
+
+    <label for="country">Country <span class="opt">(if you want)</span></label>
+    <input id="country" name="country" maxlength="40" autocomplete="country-name" placeholder="India">
+
+    <p class="intro"><b>Nobody knows what tree this seed will become.</b> Not you, not me. It will show itself slowly as it grows with your time. One person may get a mango, another a pine, another a gulmohar full of red flowers.</p>
+
+    <label for="goal">What will you do?</label>
+    <textarea id="goal" name="goal" maxlength="90" required placeholder="I will finish my first video"></textarea>
+    <label for="goalTime">In how much time?</label>
+    <select class="time-pick" id="goalTime" name="goalTime">
+      <option value="minute">1 minute (only to check this demo)</option>
+      <option value="tomorrow">Tomorrow</option>
+      <option value="week">1 week</option>
+      <option value="1m">1 month</option>
+      <option value="3m">3 months</option>
+      <option value="5m" selected>5 months</option>
+      <option value="6m">6 months</option>
+      <option value="12m">12 months</option>
+    </select>
+    <p class="intro">When you do the work, come back, tap your tree and press &ldquo;I did it&rdquo;. Fruit will come on the tree and you will get a certificate from this forest. If the time finishes and the work is not done, the tree will dry. But one small green shoot will still be standing beside it. That shoot is there to tell you, do not stop. Try again, and trying again also has its own certificate.</p>
+
+    <div class="price">
+      <strong>$1</strong><span class="stamp">not open yet</span>
+      <p>That will be the price when payment starts. Today I am not taking any money, so this demo tree is free.</p>
+    </div>
+    <button class="primary" id="plantBtn" type="submit">Plant my tree (demo)</button>
+  </form>
+
+  <div class="note"><b>This place will change slowly.</b> Your tree grows with the time you give your work. Small at the start, bigger in the middle, full grown when your time finishes. So the tree itself will show you how much time has gone. When 10 trees are here, birds will come. At 25 trees, butterflies and rabbits. At 50, deer will stand near the edge. It is always day here. I tried night, I did not like it. A little fog in winter and more flowers in spring are made by month. This is not a live weather report.</div>
+  <div class="note"><b>One thing clear from my side.</b> These trees are only on this website. I am not planting a real tree anywhere, no carbon is being saved, and this is not charity work. The count on the board is also real. My one tree, plus the demo trees saved in your browser. I have not added fake trees to look big.</div>
+  <div class="panel-links">
+    <button id="shareBtn" type="button">Copy the link</button>
+    <button id="clearBtn" type="button">Remove my demo trees</button>
+  </div>
+</aside>
+
+<div id="toast" role="status"></div>
+<div id="loading"><div class="board loadbox">
+  <i class="screw tl"></i><i class="screw tr"></i><i class="screw bl"></i><i class="screw br"></i>
+  <h2>Rootwish</h2>
+  <p>Wait one minute, forest is loading...</p>
+  <p class="small">Started 14 Dec 2026</p>
+</div></div>
+<div id="fallback"><div class="box"><h2>Sorry, the 3D forest is not opening</h2><p id="fallbackText">Your browser could not start WebGL, or the 3D file did not load. Please try Chrome, Edge, Firefox or Safari, with internet on.</p><p><a href="index-2d.html">You can see my first flat version here</a></p></div></div>
+
+<script>
+  window.__forestReady = false;
+  window.__forestFail = function(message){
+    if(window.__forestReady) return;
+    var f=document.getElementById('fallback'); if(f) f.style.display='grid';
+    var l=document.getElementById('loading'); if(l) l.classList.add('done');
+    if(message){ var t=document.getElementById('fallbackText'); if(t) t.textContent=message; }
+  };
+  setTimeout(function(){ if(!window.__forestReady) window.__forestFail(); }, 35000);
+</script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* Rootwish — procedural 3D prototype.
+   No stock models or photographs: terrain, bark, grass, branches and leaves
+   are generated in code. Three.js is the only external library (MIT licence).
+   Payment is not connected. Demo trees stay in this browser's localStorage. */
+
+/* Old key on purpose: the name changed to Rootwish, nobody's saved demo
+   trees should disappear because of it. */
+const STORE_KEY = 'one-dollar-forest-demo-trees-v1';
+const TYPES = { oak:'Oak', pine:'Pine', cherry:'Cherry', willow:'Willow',
+  banyan:'Banyan', mango:'Mango', neem:'Neem', poplar:'Poplar',
+  gulmohar:'Gulmohar', amaltas:'Amaltas', maple:'Maple' };
+const FOUNDER = {
+  id:'founder', name:'Yuvraj', country:'India', type:'oak',
+  message:'First tree. I planted it on 14 Dec 2026, when this land was empty.',
+  plantedAt:'2026-12-14', founder:true
+};
+/* The boards are painted on canvas, so the hand fonts have to be here
+   first. Without this the first boards came out in a plain phone font. */
+try{
+  await Promise.race([
+    Promise.all([document.fonts.load('700 40px Kalam'),document.fonts.load('40px "Yatra One"'),
+                 document.fonts.load('600 20px Hind')]),
+    new Promise(r=>setTimeout(r,2500))
+  ]);
+}catch{}
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const isMobile = coarse || innerWidth < 760;
+const QUALITY = isMobile ? 0.62 : 1;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const smoothstep = (a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+/* forest-logic:start
+   Dates, growth and seasons are kept apart from the 3D code. The hidden
+   preview words in the link are only for checking the forest while making
+   it; they are written in the README and never change the tree count. */
+const PREVIEW_PARAMS = new URLSearchParams(location.search);
+function previewNumber(name){
+  const raw=PREVIEW_PARAMS.get(name);
+  if(raw===null || raw.trim()==='') return null;
+  const n=Number(raw);
+  return Number.isFinite(n)?n:null;
+}
+const PREVIEW_DAYS=clamp(previewNumber('days')||0,-3650,3650);
+const PREVIEW_WILDLIFE=(()=>{
+  const n=previewNumber('wildlife');
+  return n===null?null:clamp(Math.round(n),0,65);
+})();
+
+function ageNow(){ return new Date(Date.now()+PREVIEW_DAYS*86400000); }
+function plantedDate(value){
+  if(!value) return null;
+  if(String(value).includes('T')){
+    const t=new Date(value);
+    return Number.isNaN(t.getTime())?null:t;
+  }
+  const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),12,0,0,0);
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?null:d;
+}
+function treeAgeDays(tree,now=ageNow()){
+  const planted=plantedDate(tree.plantedAt);
+  if(!planted) return 180; // very old saved demo with no date written on it
+  const a=new Date(planted.getFullYear(),planted.getMonth(),planted.getDate());
+  const b=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.max(0,Math.round((b-a)/86400000));
+}
+/* Fast in the first weeks, then slower. A tree should not look dead, but
+   it also should not become full size while you are making tea.
+   Day 0: small sapling. About one month: young tree. Six months: full. */
+const GROWTH_POINTS=[[0,.27],[7,.34],[30,.50],[60,.66],[120,.85],[180,1]];
+function growthScale(days){
+  const d=clamp(Number(days)||0,0,180);
+  for(let i=1;i<GROWTH_POINTS.length;i++){
+    const [d1,s1]=GROWTH_POINTS[i-1], [d2,s2]=GROWTH_POINTS[i];
+    if(d<=d2){
+      const k=(d-d1)/(d2-d1);
+      return lerp(s1,s2,k*k*(3-2*k));
+    }
+  }
+  return 1;
+}
+/* Every seed already knows what it is. The tree's own id decides it, so
+   it is the same tree on every reload, but the person only finds out as
+   it grows. Old demo trees that were planted when people could pick keep
+   the tree they picked. */
+function treeTypeOf(tree){
+  if(!tree) return 'oak';
+  if(tree.founder) return 'oak';
+  if(TYPES[tree.type]) return tree.type;
+  const keys=Object.keys(TYPES);
+  const rnd=seeded('seed-'+tree.id);
+  return keys[Math.floor(rnd()*keys.length)];
+}
+const REVEAL_AT=.62; // before this it is just a young plant
+/* A goal tree grows with its own time. Sapling when the work starts,
+   clearly bigger halfway, full grown when the time finishes. A one month
+   tree and a one year tree do not grow at the same speed, because the
+   tree itself is showing the time passing. My first tree has no goal,
+   so it grows with real age. Done means the full tree carries the fruit.
+   Trying again never shrinks a tree back to a baby. */
+function treeGrowth(tree,now=ageNow()){
+  const deadline=plantedDate(tree&&tree.deadline);
+  if(!tree || !tree.goal || !deadline) return growthScale(treeAgeDays(tree,now));
+  if(tree.doneAt) return 1;
+  const retry=plantedDate(tree.retryAt);
+  const start=retry||plantedDate(tree.plantedAt);
+  if(!start || deadline<=start) return growthScale(treeAgeDays(tree,now));
+  const k=clamp((now-start)/(deadline-start),0,1);
+  const eased=k*k*(3-2*k)*.35+k*.65; // steady, a little faster in the middle
+  return retry?lerp(.80,1,eased):lerp(.27,1,eased);
+}
+function typeRevealed(tree,now=ageNow()){
+  return !tree || tree.founder || treeGrowth(tree,now)>=REVEAL_AT;
+}
+/* Years, months and days only. That is how a person thinks about a goal. */
+function ymdBetween(from,to){
+  let a=new Date(from.getFullYear(),from.getMonth(),from.getDate());
+  const b=new Date(to.getFullYear(),to.getMonth(),to.getDate());
+  if(b<a) return {years:0,months:0,days:0};
+  let years=0,months=0;
+  while(true){ const n=addMonths(a,12); if(n<=b){a=n;years++;} else break; }
+  while(true){ const n=addMonths(a,1); if(n<=b){a=n;months++;} else break; }
+  return {years,months,days:Math.round((b-a)/86400000)};
+}
+function ymdInWords(y){
+  const parts=[];
+  if(y.years) parts.push(y.years+(y.years===1?' year':' years'));
+  if(y.months) parts.push(y.months+(y.months===1?' month':' months'));
+  if(y.days || !parts.length) parts.push(y.days+(y.days===1?' day':' days'));
+  return parts.join(' ');
+}
+function ageInWords(days){
+  if(days<=0) return 'new today';
+  if(days===1) return '1 day old';
+  if(days<30) return days+' days old';
+  if(days<365){
+    const months=Math.max(1,Math.round(days/30.44));
+    return months===1?'about 1 month old':'about '+months+' months old';
+  }
+  const years=Math.floor(days/365.25);
+  return years===1?'about 1 year old':'about '+years+' years old';
+}
+function plantingDateInWords(value){
+  const d=plantedDate(value);
+  if(!d) return '';
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
+}
+function seasonForMonth(month){ // month is 1 to 12, Indian seasons
+  if(month===12 || month===1) return 'winter';
+  if(month===2 || month===3) return 'spring';
+  if(month===4 || month===5) return 'summer';
+  if(month>=6 && month<=9) return 'monsoon';
+  return 'autumn';
+}
+/* The goal written on the tree. A person gives their own time. Done means
+   fruit. Time finished and not done means the tree dries, but a green shoot
+   stays beside it. Trying again brings the green back slowly. */
+const GOAL_TIMES=[
+  ['minute','1 minute (only to check this demo)'],['tomorrow','Tomorrow'],
+  ['week','1 week'],['1m','1 month'],['3m','3 months'],['5m','5 months'],
+  ['6m','6 months'],['12m','12 months']
+];
+function addMonths(date,months){
+  const d=new Date(date), day=d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth()+months);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  d.setDate(Math.min(day,last));
+  return d;
+}
+function deadlineFromChoice(choice,now=new Date()){
+  const d=new Date(now);
+  if(choice==='minute') d.setMinutes(d.getMinutes()+1);
+  else if(choice==='tomorrow'){ d.setDate(d.getDate()+1); d.setHours(23,59,0,0); }
+  else if(choice==='week'){ d.setDate(d.getDate()+7); d.setHours(23,59,0,0); }
+  else{
+    const months={'1m':1,'3m':3,'5m':5,'6m':6,'12m':12}[choice]||5;
+    const m=addMonths(d,months); m.setHours(23,59,0,0); return m.toISOString();
+  }
+  return d.toISOString();
+}
+function goalState(tree,now=ageNow()){
+  if(!tree || !tree.goal) return 'none';
+  if(tree.doneAt) return 'done';
+  const deadline=plantedDate(tree.deadline);
+  if(deadline && now.getTime()>deadline.getTime()) return 'dry';
+  const retry=plantedDate(tree.retryAt);
+  if(retry && (now-retry)/86400000<30) return 'recovering';
+  return 'growing';
+}
+function dateAndTimeInWords(value){
+  const d=plantedDate(value);
+  if(!d) return '';
+  const base=plantingDateInWords(value);
+  if(!String(value).includes('T') || (d.getHours()===23 && d.getMinutes()===59)) return base;
+  let h=d.getHours(); const min=String(d.getMinutes()).padStart(2,'0');
+  const part=h>=12?'pm':'am'; h=h%12||12;
+  return base+', '+h+':'+min+' '+part;
+}
+function timeLeftInWords(tree,now=ageNow()){
+  const deadline=plantedDate(tree.deadline);
+  if(!deadline) return '';
+  const ms=deadline-now;
+  if(ms<=0){
+    const days=Math.floor(-ms/86400000);
+    return days<1?'the time finished today':days===1?'the time finished 1 day ago':
+      'the time finished '+days+' days ago';
+  }
+  if(ms<3600000){
+    const m=Math.max(1,Math.ceil(ms/60000));
+    return m===1?'1 minute left':m+' minutes left';
+  }
+  if(ms<86400000) return 'less than one day left';
+  const days=Math.ceil(ms/86400000);
+  return days===1?'1 day left':days+' days left';
+}
+function certificateData(tree,kind,treeNumber){
+  return {
+    kind, treeNumber, name:tree.name||'', country:tree.country||'',
+    type:TYPES[treeTypeOf(tree)]||'Oak', revealed:typeRevealed(tree), goal:tree.goal||'',
+    took:(()=>{ const a=plantedDate(tree.plantedAt);
+      const b=plantedDate(kind==='done'?tree.doneAt:tree.retryAt);
+      return a&&b?ymdBetween(a,b):null; })(),
+    planted:plantingDateInWords(tree.plantedAt),
+    deadline:dateAndTimeInWords(tree.deadline),
+    done:dateAndTimeInWords(tree.doneAt),
+    retried:dateAndTimeInWords(tree.retryAt),
+    retries:Number(tree.retries)||0
+  };
+}
+function wildlifeFor(treeCount){
+  return {
+    birds:treeCount>=10,
+    butterflies:treeCount>=25,
+    rabbits:treeCount>=25,
+    deer:treeCount>=50
+  };
+}
+/* forest-logic:end */
+
+function seeded(seed){
+  let s=2166136261;
+  const str=String(seed);
+  for(let i=0;i<str.length;i++){ s ^= str.charCodeAt(i); s=Math.imul(s,16777619); }
+  return function(){
+    s += 0x6D2B79F5;
+    let t=s;
+    t=Math.imul(t ^ (t>>>15), t | 1);
+    t ^= t + Math.imul(t ^ (t>>>7), t | 61);
+    return ((t ^ (t>>>14))>>>0)/4294967296;
+  };
+}
+const range=(rnd,a,b)=>a+rnd()*(b-a);
+const pick=(rnd,arr)=>arr[Math.floor(rnd()*arr.length)];
+
+/* ---------- renderer / scene ---------- */
+let renderer;
+try{
+  renderer = new THREE.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true,powerPreference:'high-performance'});
+  if(!renderer.getContext()) throw new Error('No WebGL context');
+}catch(e){
+  window.__forestFail('Your browser could not start WebGL, so I cannot show the 3D forest here. Please try a new browser with hardware acceleration on.');
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isMobile ? 1.9 : 2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xc3d4cf, 0.0017);
+const camera = new THREE.PerspectiveCamera(isMobile?58:52, innerWidth/innerHeight, 0.1, 800);
+/* Stand on the path, close enough that the first small tree is the subject,
+   far enough that the fence and hills tell you this is a piece of land. */
+const HOME_POS = isMobile ? new THREE.Vector3(3.4, 2.5, 9.6) : new THREE.Vector3(6.4, 3.4, 12.6);
+const HOME_TARGET = new THREE.Vector3(-0.2, 1.55, -1.2);
+camera.position.copy(HOME_POS);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME_TARGET);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+/* Close enough to see writing carved on a trunk, far enough to see the whole
+   fenced land. The old 3 to 52 with two-finger pan fighting the pinch is
+   why zoom felt broken on a phone: every pinch also dragged the middle
+   of the land away, then the ground clamp shoved the camera back. */
+controls.minDistance = 2.2;
+controls.maxDistance = 40;
+controls.maxPolarAngle = THREE.MathUtils.degToRad(86);
+controls.minPolarAngle = THREE.MathUtils.degToRad(14);
+controls.enablePan = true;
+controls.screenSpacePanning = false;
+controls.panSpeed = 0.7;
+controls.rotateSpeed = 0.78;
+controls.zoomSpeed = 1.15;
+controls.zoomToCursor = false;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+
+const sunDirection = new THREE.Vector3(-0.48,0.82,0.42).normalize();
+const sun = new THREE.DirectionalLight(0xfff0cf, 2.75);
+sun.position.copy(sunDirection).multiplyScalar(75);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isMobile?1536:2048,isMobile?1536:2048);
+sun.shadow.camera.left=-46; sun.shadow.camera.right=46;
+sun.shadow.camera.top=46; sun.shadow.camera.bottom=-46;
+sun.shadow.camera.near=8; sun.shadow.camera.far=150;
+sun.shadow.bias=-0.00035;
+sun.shadow.normalBias=0.025;
+scene.add(sun);
+const skyLight=new THREE.HemisphereLight(0xbdd9ef,0x4a5c3e,0.82);
+scene.add(skyLight);
+const bounce = new THREE.DirectionalLight(0xcfe3c2,0.32);
+bounce.position.set(35,18,40); scene.add(bounce);
+
+/* ---------- procedural canvas textures ---------- */
+function canvasTexture(w,h,draw,options={}){
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  if(options.repeat){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(options.repeat[0],options.repeat[1]); }
+  return t;
+}
+function ellipse(ctx,x,y,rx,ry,rot,fill){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.fillStyle=fill;
+  ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+}
+
+const grassTexture = canvasTexture(1024,1024,(ctx,w,h)=>{
+  const rnd=seeded('meadow-grass-v3');
+  ctx.fillStyle='#405f33'; ctx.fillRect(0,0,w,h);
+  // broad, uneven colour in the turf
+  for(let i=0;i<950;i++){
+    const x=rnd()*w,y=rnd()*h,r=range(rnd,18,105);
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    const c=pick(rnd,['74,112,55','57,91,45','88,122,61','43,75,39','101,126,66','69,96,48']);
+    g.addColorStop(0,`rgba(${c},${range(rnd,.12,.34)})`); g.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
+  // exposed soil and dry patches, kept subtle
+  for(let i=0;i<180;i++){
+    const x=rnd()*w,y=rnd()*h,r=range(rnd,4,28);
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,`rgba(${pick(rnd,['96,79,50','76,65,43','117,104,66'])},${range(rnd,.08,.22)})`);
+    g.addColorStop(1,'rgba(80,70,45,0)'); ctx.fillStyle=g;
+    ctx.beginPath(); ctx.ellipse(x,y,r*range(rnd,1,2.2),r*.55,rnd()*3,0,Math.PI*2); ctx.fill();
+  }
+  const blades=['#2c4f2a','#385f30','#476e38','#587a40','#6a864b','#3d6534','#7b9058'];
+  ctx.lineCap='round';
+  for(let i=0;i<30000;i++){
+    const x=rnd()*w,y=rnd()*h,len=range(rnd,3,11),lean=range(rnd,-3.5,3.5);
+    ctx.strokeStyle=pick(rnd,blades); ctx.globalAlpha=range(rnd,.35,.95); ctx.lineWidth=range(rnd,.55,1.25);
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x+lean*.3,y-len*.55,x+lean,y-len); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  for(let i=0;i<260;i++){ // tiny stones / dry seeds
+    ellipse(ctx,rnd()*w,rnd()*h,range(rnd,.6,2.2),range(rnd,.4,1.3),rnd()*3,pick(rnd,['rgba(170,164,145,.5)','rgba(112,101,82,.55)','rgba(196,185,145,.42)']));
+  }
+},{repeat:[30,30]});
+
+const barkTexture = canvasTexture(256,512,(ctx,w,h)=>{
+  const rnd=seeded('oak-bark');
+  ctx.fillStyle='#5b4633'; ctx.fillRect(0,0,w,h);
+  for(let i=0;i<340;i++){
+    let x=rnd()*w; const dark=rnd()>.38;
+    ctx.strokeStyle=dark?`rgba(35,25,18,${range(rnd,.25,.78)})`:`rgba(151,122,91,${range(rnd,.18,.52)})`;
+    ctx.lineWidth=range(rnd,1,6); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x,-10);
+    for(let y=0;y<=h+20;y+=28){ x+=range(rnd,-7,7); ctx.lineTo(x,y); }
+    ctx.stroke();
+  }
+  for(let i=0;i<900;i++){
+    const x=rnd()*w,y=rnd()*h;
+    ctx.fillStyle=rnd()>.5?'rgba(25,18,13,.5)':'rgba(169,140,105,.34)';
+    ctx.fillRect(x,y,range(rnd,1,4),range(rnd,4,22));
+  }
+  for(let i=0;i<18;i++){ // knots and scars
+    const x=rnd()*w,y=rnd()*h;
+    ellipse(ctx,x,y,range(rnd,3,7),range(rnd,7,16),range(rnd,-.2,.2),'rgba(34,24,17,.72)');
+    ellipse(ctx,x,y,2,5,0,'rgba(126,99,72,.65)');
+  }
+},{repeat:[2,3]});
+
+const dirtTexture = canvasTexture(256,256,(ctx,w,h)=>{
+  const rnd=seeded('tree-soil');
+  ctx.clearRect(0,0,w,h);
+  const g=ctx.createRadialGradient(128,128,8,128,128,128);
+  g.addColorStop(0,'rgba(71,56,39,.96)'); g.addColorStop(.58,'rgba(82,68,45,.78)');
+  g.addColorStop(.84,'rgba(80,76,50,.28)'); g.addColorStop(1,'rgba(80,76,50,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){
+    const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*122,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d;
+    ellipse(ctx,x,y,range(rnd,.7,3.4),range(rnd,.5,2),rnd()*3,pick(rnd,['rgba(45,35,25,.75)','rgba(116,96,68,.7)','rgba(151,135,104,.55)','rgba(62,76,43,.6)']));
+  }
+});
+
+function leafTexture(kind){
+  return canvasTexture(256,256,(ctx,w,h)=>{
+    const rnd=seeded('leaves-'+kind);
+    ctx.clearRect(0,0,w,h); ctx.lineCap='round';
+    if(kind==='pine'){
+      // several woody shoots covered in individual needles
+      for(let s=0;s<13;s++){
+        const cx=128+range(rnd,-18,18), cy=238, a=range(rnd,-1.15,1.15)-Math.PI/2;
+        const len=range(rnd,155,225), ex=cx+Math.cos(a)*len, ey=cy+Math.sin(a)*len;
+        ctx.strokeStyle='rgba(74,56,38,.9)'; ctx.lineWidth=2.2;
+        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.quadraticCurveTo((cx+ex)/2+range(rnd,-12,12),(cy+ey)/2,ex,ey); ctx.stroke();
+        for(let i=0;i<95;i++){
+          const t=Math.pow(rnd(),.72), x=lerp(cx,ex,t)+range(rnd,-5,5), y=lerp(cy,ey,t)+range(rnd,-5,5);
+          const na=a+range(rnd,-1.25,1.25), nl=range(rnd,13,31)*(1-t*.22);
+          ctx.strokeStyle=pick(rnd,['#173d2a','#1e4d31','#285c38','#346a40','#416f42']);
+          ctx.globalAlpha=range(rnd,.72,1); ctx.lineWidth=range(rnd,.8,1.7);
+          ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(na)*nl,y+Math.sin(na)*nl); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha=1; return;
+    }
+    if(kind==='willow'){
+      for(let s=0;s<24;s++){
+        let x=18+s*9.5+range(rnd,-5,5); const sway=range(rnd,-22,22);
+        ctx.strokeStyle='rgba(74,86,45,.72)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(x,0);
+        ctx.bezierCurveTo(x+sway*.2,70,x+sway,160,x+sway*.55,256); ctx.stroke();
+        for(let i=0;i<34;i++){
+          const t=i/33, y=t*252+range(rnd,-3,3), xx=x+Math.sin(t*2.4)*sway*.45+range(rnd,-4,4);
+          const side=i%2?1:-1;
+          ellipse(ctx,xx+side*7,y,range(rnd,8,15),range(rnd,1.7,3),side*range(rnd,.55,1.05),
+            pick(rnd,['#496f37','#5d8141','#718f4a','#87a35c','#3e6535']));
+        }
+      }
+      return;
+    }
+    // broadleaf / cherry: branching twigs with many separate leaves or blossoms
+    /* Every kind has its own leaves. Mango is deep and heavy, neem is
+       light, maple is the red one, gulmohar and amaltas carry flowers. */
+    const LEAVES={
+      dry:['#6e4f2a','#7d5c31','#8f6b3a','#a37c46','#5d4426','#b08a52'],
+      young:['#4a7a3e','#578a46','#689a50','#7cab5e','#8fbc70'],
+      mango:['#1e4426','#244f2a','#2b5c30','#336838','#3d7440'],
+      neem:['#3c6b3a','#4a7c42','#598c4c','#6c9c58','#7fae68'],
+      banyan:['#274d2c','#2f5a32','#38673a','#437544','#518350'],
+      poplar:['#335c33','#3e6c3a','#4a7c42','#598c4e','#6b9c5c'],
+      maple:['#7a2e1e','#8f3a20','#a64a24','#bc612c','#c97a34','#a83c2a'],
+      gulmohar:['#2f5f36','#3a6e3e','#477e47','#558e52'],
+      amaltas:['#3a6a3c','#477a44','#558a4e','#67995a']};
+    const greens=LEAVES[kind]||['#2b572f','#356737','#41753d','#508244','#63904f','#779e5c'];
+    const FLOWERS={
+      cherry:{share:.72,cols:['#d98ca7','#e7a7bd','#f0bfd0','#f7d7e1','#c97b9b'],heart:'rgba(151,91,83,.8)'},
+      gulmohar:{share:.62,cols:['#b8321c','#cf4520','#e05a26','#e8732f','#c93a24'],heart:'rgba(120,40,18,.85)'},
+      amaltas:{share:.58,cols:['#d9a51e','#e8bc2c','#f2cf4a','#f7dd72','#cfa01a'],heart:'rgba(140,105,20,.8)'}};
+    const flower=FLOWERS[kind];
+    for(let s=0;s<15;s++){
+      const a=range(rnd,0,Math.PI*2), ex=128+Math.cos(a)*range(rnd,75,122), ey=128+Math.sin(a)*range(rnd,70,118);
+      ctx.strokeStyle='rgba(72,55,38,.78)'; ctx.lineWidth=range(rnd,1,2.4);
+      ctx.beginPath(); ctx.moveTo(128,140); ctx.quadraticCurveTo((128+ex)/2+range(rnd,-18,18),(140+ey)/2+range(rnd,-14,14),ex,ey); ctx.stroke();
+    }
+    const count=flower?270:kind==='dry'?110:kind==='mango'?360:300;
+    for(let i=0;i<count;i++){
+      const a=rnd()*Math.PI*2, d=Math.sqrt(rnd())*116;
+      const x=128+Math.cos(a)*d*1.05, y=128+Math.sin(a)*d*.94, rot=rnd()*Math.PI*2;
+      if(flower && rnd()<flower.share){
+        const r=range(rnd,4.5,9.5);
+        for(let p=0;p<5;p++){
+          const pa=rot+p*Math.PI*2/5;
+          ellipse(ctx,x+Math.cos(pa)*r*.55,y+Math.sin(pa)*r*.55,r*.72,r*.42,pa,pick(rnd,flower.cols));
+        }
+        ellipse(ctx,x,y,1.8,1.8,0,flower.heart);
+      }else{
+        const len=range(rnd,10,22), wid=len*range(rnd,.25,.38), col=pick(rnd,greens);
+        ctx.save(); ctx.translate(x,y); ctx.rotate(rot);
+        ctx.fillStyle=col; ctx.beginPath();
+        ctx.moveTo(-len/2,0); ctx.bezierCurveTo(-len*.18,-wid,len*.22,-wid,len/2,0);
+        ctx.bezierCurveTo(len*.22,wid,-len*.18,wid,-len/2,0); ctx.fill();
+        ctx.strokeStyle='rgba(190,210,160,.34)'; ctx.lineWidth=.7;
+        ctx.beginPath(); ctx.moveTo(-len/2,0); ctx.lineTo(len/2,0); ctx.stroke();
+        ctx.restore();
+      }
+    }
+  });
+}
+const leafTextures={young:leafTexture('young')};
+for(const k of Object.keys(TYPES)) leafTextures[k]=leafTexture(k);
+
+const grassBladeTexture=canvasTexture(128,128,(ctx,w,h)=>{
+  const rnd=seeded('grass-tuft'); ctx.clearRect(0,0,w,h); ctx.lineCap='round';
+  for(let i=0;i<60;i++){
+    const x=64+range(rnd,-38,38), top=range(rnd,6,58), lean=range(rnd,-30,30);
+    ctx.strokeStyle=pick(rnd,['#4a703c','#587e44','#688a4c','#7a9558','#8aa264']);
+    ctx.lineWidth=range(rnd,.7,1.4); ctx.beginPath(); ctx.moveTo(x,128);
+    ctx.bezierCurveTo(x+lean*.1,92,x+lean*.55,58,x+lean,top); ctx.stroke();
+  }
+});
+const cloudTexture=canvasTexture(512,256,(ctx,w,h)=>{
+  const rnd=seeded('soft-cloud'); ctx.clearRect(0,0,w,h);
+  /* Real puffs with a flat-ish bottom and a little grey under them, not
+     one long smudge. */
+  const puffs=[];
+  for(let i=0;i<26;i++){
+    const x=80+rnd()*352;
+    puffs.push({x, y:150-Math.sin((x-60)/392*Math.PI)*52+range(rnd,-14,14), r:range(rnd,26,58)});
+  }
+  for(const p of puffs){
+    const g=ctx.createRadialGradient(p.x,p.y+16,0,p.x,p.y+16,p.r*1.25);
+    g.addColorStop(0,'rgba(148,164,178,.34)'); g.addColorStop(1,'rgba(148,164,178,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(p.x,p.y+16,p.r*1.35,p.r*.62,0,0,Math.PI*2); ctx.fill();
+  }
+  for(const p of puffs){
+    const g=ctx.createRadialGradient(p.x-p.r*.25,p.y-p.r*.35,0,p.x,p.y,p.r*1.2);
+    g.addColorStop(0,'rgba(255,255,255,.92)');
+    g.addColorStop(.55,'rgba(246,249,250,.62)'); g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(p.x,p.y,p.r*1.28,p.r*.82,0,0,Math.PI*2); ctx.fill();
+  }
+});
+
+/* ---------- sky, clouds, land ---------- */
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(520,32,18),
+  new THREE.ShaderMaterial({
+    side:THREE.BackSide, depthWrite:false, fog:false,
+    uniforms:{
+      sunDir:{value:sunDirection.clone()},
+      horizonColor:{value:new THREE.Vector3(.78,.84,.82)},
+      lowColor:{value:new THREE.Vector3(.58,.72,.84)},
+      zenithColor:{value:new THREE.Vector3(.18,.39,.62)},
+      sunColor:{value:new THREE.Vector3(1,.89,.69)},
+      sunStrength:{value:1}
+    },
+    vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader:`
+      varying vec3 vDir;
+      uniform vec3 sunDir, horizonColor, lowColor, zenithColor, sunColor;
+      uniform float sunStrength;
+      void main(){
+        float h=clamp(vDir.y,-0.08,1.0);
+        vec3 col=mix(horizonColor,lowColor,smoothstep(0.0,0.18,h));
+        col=mix(col,zenithColor,smoothstep(0.12,0.72,h));
+        float d=max(dot(normalize(vDir),normalize(sunDir)),0.0);
+        float above=smoothstep(-0.06,0.035,sunDir.y);
+        col += sunColor*pow(d,14.0)*0.20*sunStrength*above;
+        col += sunColor*pow(d,170.0)*0.72*sunStrength*above;
+        col += vec3(1.0,0.94,0.80)*smoothstep(0.9993,0.99975,d)*2.1*sunStrength*above;
+        gl_FragColor=vec4(col,1.0);
+      }`
+  })
+);
+scene.add(sky);
+
+const clouds=[];
+{
+  const rnd=seeded('cloud-positions');
+  const mat=new THREE.SpriteMaterial({map:cloudTexture,transparent:true,opacity:.82,depthWrite:false,fog:false});
+  for(let i=0;i<22;i++){
+    const s=new THREE.Sprite(mat.clone());
+    const a=rnd()*Math.PI*2, d=range(rnd,170,380);
+    s.position.set(Math.cos(a)*d,range(rnd,58,115),Math.sin(a)*d);
+    const w=range(rnd,60,125); s.scale.set(w,w*range(rnd,.34,.44),1);
+    s.material.opacity=range(rnd,.38,.82);
+    s.userData.baseOpacity=s.material.opacity;
+    s.userData.speed=range(rnd,.12,.38);
+    clouds.push(s); scene.add(s);
+  }
+}
+
+function groundHeight(x,z){
+  const d=Math.hypot(x,z);
+  const rolling =
+    Math.sin(x*.075+1.7)*Math.cos(z*.061-.6)*.55 +
+    Math.sin((x+z)*.035)*.42 +
+    Math.sin(Math.hypot(x-18,z+12)*.11)*.16;
+  return rolling*smoothstep(7,42,d) + smoothstep(58,92,d)*.85;
+}
+function radialTerrain(inner,outer,rings,segments,heightFn,colorFn,uvScale=0){
+  const positions=[],colors=[],uvs=[],indices=[];
+  for(let i=0;i<=rings;i++){
+    const t=i/rings;
+    const r=inner+(outer-inner)*Math.pow(t,inner===0?1.35:1.65);
+    for(let j=0;j<=segments;j++){
+      const a=j/segments*Math.PI*2, x=Math.cos(a)*r, z=Math.sin(a)*r;
+      const y=heightFn(x,z,r,a);
+      positions.push(x,y,z);
+      const c=colorFn(x,z,r,y); colors.push(c.r,c.g,c.b);
+      uvs.push(uvScale?x/uvScale:0,uvScale?z/uvScale:0);
+    }
+  }
+  for(let i=0;i<rings;i++) for(let j=0;j<segments;j++){
+    const a=i*(segments+1)+j, b=a+1, c=a+segments+1, d=c+1;
+    indices.push(a,b,c,b,d,c);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geo.setIndex(indices); geo.computeVertexNormals();
+  return geo;
+}
+{
+  grassTexture.repeat.set(1,1);
+  const c1=new THREE.Color(0xffffff), c2=new THREE.Color(0xc2c9a4), c3=new THREE.Color(0x8ba07a);
+  const geo=radialTerrain(0,78,isMobile?54:72,isMobile?120:168,
+    (x,z)=>groundHeight(x,z),
+    (x,z)=>{
+      const n=.5+.5*Math.sin(x*.16+Math.sin(z*.13)*2.1)*Math.cos(z*.11);
+      return c1.clone().lerp(n>.58?c2:c3,Math.abs(n-.5)*.72);
+    },3.4);
+  const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    map:grassTexture,bumpMap:grassTexture,bumpScale:.035,vertexColors:true,roughness:1,metalness:0
+  }));
+  ground.receiveShadow=true; scene.add(ground);
+}
+{
+  /* Hills close enough to be a place, not pale shapes in fog. The old ones
+     started 86 m away under fog so thick they were blank white mounds.
+     Forest-green slopes with a rough canopy texture, then one blue ridge
+     behind. No snow: this is not the Himalayas. */
+  const hillTexture=canvasTexture(512,512,(ctx,w,h)=>{
+    const rnd=seeded('hill-forest');
+    ctx.fillStyle='#47633f'; ctx.fillRect(0,0,w,h);
+    for(let i=0;i<5200;i++){
+      const x=rnd()*w,y=rnd()*h,r=range(rnd,5,15);
+      ctx.fillStyle=pick(rnd,['#334f31','#3b5a35','#47683c','#557547','#2c4630','#617c4c']);
+      ctx.globalAlpha=range(rnd,.5,1);
+      ctx.beginPath(); ctx.ellipse(x,y,r,r*.78,rnd()*3,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(190,205,160,.20)';
+      ctx.beginPath(); ctx.ellipse(x-r*.3,y-r*.35,r*.55,r*.4,0,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  },{repeat:[1,1]});
+  const noise=(x,z)=>Math.sin(x*.055+Math.sin(z*.041)*2.4)*.55+Math.sin(z*.073+Math.sin(x*.03)*2)*.3+Math.sin((x-z)*.16)*.15;
+  const near=new THREE.Color(0xffffff), mid=new THREE.Color(0xaebfae), ridge=new THREE.Color(0x5f7f9e);
+  const hillHeight=(x,z,d,a)=>{
+    const base=groundHeight(Math.cos(a)*70,Math.sin(a)*70)-.15;
+    const rise=smoothstep(66,150,d);
+    let y=base+rise*(7+noise(x,z)*5.5+Math.sin(a*4+1.1)*2.4);
+    const far=smoothstep(150,300,d)*(.45+.55*smoothstep(-.3,.9,Math.sin(a*2-.6)));
+    y+=far*(16+Math.abs(noise(x*.6,z*.6))*22);
+    return y;
+  };
+  const geo=radialTerrain(66,360,52,168,hillHeight,(x,z,d,y)=>{
+    let c=near.clone().lerp(mid,smoothstep(80,170,d));
+    c.lerp(ridge,smoothstep(155,300,d));
+    return c;
+  },42);
+  const hills=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    map:hillTexture,vertexColors:true,roughness:1}));
+  scene.add(hills);
+}
+
+function scatterGrass(){
+  const blade=new THREE.PlaneGeometry(.24,.13); blade.translate(0,.06,0);
+  const blade2=blade.clone(); blade2.rotateY(Math.PI/2);
+  const blade3=blade.clone(); blade3.rotateY(Math.PI/4);
+  const geo=mergeGeometries([blade,blade2,blade3]);
+  const mat=new THREE.MeshStandardMaterial({map:grassBladeTexture,alphaTest:.14,side:THREE.DoubleSide,roughness:1,emissive:0x5a5a5a,emissiveMap:grassBladeTexture});
+  const count=isMobile?4200:9000;
+  const mesh=new THREE.InstancedMesh(geo,mat,count);
+  const rnd=seeded('grass-scatter'), m=new THREE.Matrix4(), q=new THREE.Quaternion(),
+        e=new THREE.Euler(), v=new THREE.Vector3(), sc=new THREE.Vector3(), col=new THREE.Color();
+  let placed=0, guard=0;
+  while(placed<count && guard++<count*4){
+    const a=rnd()*Math.PI*2, d=Math.pow(rnd(),.62)*58;
+    const x=Math.cos(a)*d,z=Math.sin(a)*d;
+    if(Math.hypot(x,z)<1.15) continue;
+    const s=range(rnd,.7,1.35);
+    e.set(range(rnd,-.06,.06),rnd()*Math.PI,range(rnd,-.06,.06)); q.setFromEuler(e);
+    v.set(x,groundHeight(x,z)-.015,z); sc.set(s,s*range(rnd,.75,1.25),s);
+    m.compose(v,q,sc); mesh.setMatrixAt(placed,m);
+    col.setHSL(.25+range(rnd,-.02,.02),range(rnd,.08,.2),range(rnd,.82,1));
+    mesh.setColorAt(placed,col); placed++;
+  }
+  mesh.count=placed; mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+  scene.add(mesh);
+}
+scatterGrass();
+
+/* ---------- the land itself: a dirt path and a fence ----------
+   One small tree in an endless field looks like a mistake. A path to it
+   and a fence round the land say: somebody started this place on purpose.
+   The fence is also the honest edge of the 65 spots. Hills are outside. */
+{
+  const pathTexture=canvasTexture(256,256,(ctx,w,h)=>{
+    const rnd=seeded('dirt-path');
+    ctx.clearRect(0,0,w,h);
+    for(let x=0;x<w;x++){
+      const edge=Math.pow(Math.sin(x/w*Math.PI),.55);
+      ctx.fillStyle=`rgba(116,95,66,${edge*.94})`; ctx.fillRect(x,0,1,h);
+    }
+    for(let i=0;i<4200;i++){
+      const x=rnd()*w,y=rnd()*h,edge=Math.pow(Math.sin(x/w*Math.PI),.55);
+      if(rnd()>edge) continue;
+      ellipse(ctx,x,y,range(rnd,.8,3.6),range(rnd,.6,2.2),rnd()*3,
+        pick(rnd,['rgba(84,66,44,.8)','rgba(150,126,90,.8)','rgba(178,158,118,.7)','rgba(66,54,38,.75)','rgba(104,92,66,.8)']));
+    }
+    for(let i=0;i<55;i++){ // worn stones in the dirt
+      const x=30+rnd()*196,y=rnd()*h;
+      ellipse(ctx,x,y,range(rnd,1.5,4),range(rnd,1,2.6),rnd()*3,'rgba(146,138,120,.7)');
+      ellipse(ctx,x-1,y-1,range(rnd,1,3),range(rnd,.8,2),rnd()*3,'rgba(196,190,172,.8)');
+    }
+  },{repeat:[1,1]});
+  pathTexture.wrapS=THREE.ClampToEdgeWrapping;
+  const curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(3.2,0,46), new THREE.Vector3(2.6,0,34),
+    new THREE.Vector3(3.4,0,23), new THREE.Vector3(1.7,0,13),
+    new THREE.Vector3(1.1,0,6),  new THREE.Vector3(.45,0,1.35)
+  ]);
+  const steps=70, pos=[], uv=[], idx=[];
+  for(let i=0;i<=steps;i++){
+    const t=i/steps, c=curve.getPoint(t), tan=curve.getTangent(t);
+    const side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+    const half=lerp(.95,.62,t)*(1+Math.sin(t*22)*.07);
+    for(const k of [-1,1]){
+      const x=c.x+side.x*half*k, z=c.z+side.z*half*k;
+      pos.push(x,groundHeight(x,z)+.03,z); uv.push(k<0?0:1,t*16);
+    }
+    if(i<steps){ const a=i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const path=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    map:pathTexture,transparent:true,roughness:1,depthWrite:false,
+    polygonOffset:true,polygonOffsetFactor:-2}));
+  path.receiveShadow=true; scene.add(path);
+}
+{
+  const R=43, rnd=seeded('fence');
+  const woodMat=new THREE.MeshStandardMaterial({map:barkTexture,color:0xb59a78,roughness:.97});
+  const posts=[], rails=[];
+  const gateA=Math.PI/2; // where the path comes in, south side
+  const n=92, tops=[];
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2;
+    let d=Math.abs(((a-gateA+Math.PI*3)%(Math.PI*2))-Math.PI);
+    const x=Math.cos(a)*R, z=Math.sin(a)*R, y=groundHeight(x,z);
+    tops.push({a,x,z,y,gap:d<.045});
+    if(d<.045) continue;
+    const h=1.12+range(rnd,-.06,.08);
+    const g=new THREE.BoxGeometry(.11,h,.11);
+    g.translate(0,h/2-.06,0);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(
+      new THREE.Euler(range(rnd,-.035,.035),-a,range(rnd,-.045,.045))));
+    g.translate(x,y,z); posts.push(g);
+  }
+  for(let i=0;i<n;i++){
+    const A=tops[i], B=tops[(i+1)%n];
+    if(A.gap||B.gap) continue;
+    for(const h of [.62,.96]){
+      const from=new THREE.Vector3(A.x,A.y+h,A.z), to=new THREE.Vector3(B.x,B.y+h,B.z);
+      const len=from.distanceTo(to)+.1;
+      const g=new THREE.BoxGeometry(len,.075,.045);
+      const mid=from.clone().add(to).multiplyScalar(.5);
+      const q=new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(1,0,0), to.clone().sub(from).normalize());
+      g.applyQuaternion(q); g.translate(mid.x,mid.y,mid.z); rails.push(g);
+    }
+  }
+  for(const geos of [posts,rails]){
+    const mesh=new THREE.Mesh(mergeGeometries(geos,false),woodMat);
+    mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
+    geos.forEach(g=>g.dispose());
+  }
+  /* two taller gate posts where the path enters */
+  for(const k of [-1,1]){
+    const a=gateA+k*.052, x=Math.cos(a)*R, z=Math.sin(a)*R;
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.17,1.9,.17),woodMat);
+    post.position.set(x,groundHeight(x,z)+.88,z);
+    post.rotation.y=-a; post.castShadow=true; scene.add(post);
+  }
+}
+
+{
+  // Weathered stones, mostly away from the planting clearing.
+  const rnd=seeded('meadow-stones');
+  const geo=new THREE.DodecahedronGeometry(1,1);
+  const pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const n=1+Math.sin(pos.getX(i)*7+pos.getY(i)*5)*.12;
+    pos.setXYZ(i,pos.getX(i)*n,pos.getY(i)*.62*n,pos.getZ(i)*n);
+  }
+  geo.computeVertexNormals();
+  const stones=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0x7d7d74,roughness:.96,flatShading:true}),90);
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+  for(let i=0;i<90;i++){
+    const a=rnd()*Math.PI*2,d=range(rnd,8,72),x=Math.cos(a)*d,z=Math.sin(a)*d,s=range(rnd,.08,.48);
+    e.set(rnd()*.5,rnd()*Math.PI,rnd()*.4); q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x,groundHeight(x,z)+s*.22,z),q,new THREE.Vector3(s*range(rnd,.8,1.7),s,s));
+    stones.setMatrixAt(i,m);
+  }
+  stones.castShadow=true; stones.receiveShadow=true; scene.add(stones);
+}
+let flowerPoints;
+{
+  // A restrained scatter of real meadow flowers as tiny coloured points.
+  const rnd=seeded('wildflowers'), n=isMobile?650:1300;
+  const positions=new Float32Array(n*3), colors=new Float32Array(n*3);
+  const palette=[new THREE.Color(0xf2ead2),new THREE.Color(0xe6c65c),new THREE.Color(0xc9a0c5),new THREE.Color(0xffffff)];
+  for(let i=0;i<n;i++){
+    const a=rnd()*Math.PI*2,d=3+Math.sqrt(rnd())*58,x=Math.cos(a)*d,z=Math.sin(a)*d;
+    positions.set([x,groundHeight(x,z)+range(rnd,.18,.42),z],i*3);
+    const c=pick(rnd,palette); colors.set([c.r,c.g,c.b],i*3);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  flowerPoints=new THREE.Points(geo,new THREE.PointsMaterial({size:.075,vertexColors:true,sizeAttenuation:true}));
+  scene.add(flowerPoints);
+}
+
+/* ---------- procedural real tree structure ---------- */
+const barkMaterial=new THREE.MeshStandardMaterial({map:barkTexture,bumpMap:barkTexture,bumpScale:.06,roughness:.96});
+const leafMaterials={};
+for(const type of [...Object.keys(TYPES),'young']){
+  leafMaterials[type]=new THREE.MeshStandardMaterial({
+    map:leafTextures[type],alphaTest:.18,side:THREE.DoubleSide,roughness:.92,metalness:0,
+    emissive:0x666666,emissiveMap:leafTextures[type]
+  });
+}
+const dryLeafTexture=leafTexture('dry');
+const dryLeafMaterial=new THREE.MeshStandardMaterial({
+  map:dryLeafTexture,alphaTest:.18,side:THREE.DoubleSide,roughness:.98,metalness:0,emissive:0x333333,emissiveMap:dryLeafTexture
+});
+const UP=new THREE.Vector3(0,1,0);
+
+/* ---------- spring petals ----------
+   It is always day in this forest. Yuvraj saw the night version and said
+   no, day is right. Season only changes small things, by month. */
+const petals=(()=>{
+  const n=isMobile?90:160, positions=new Float32Array(n*3);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const points=new THREE.Points(geo,new THREE.PointsMaterial({
+    color:0xf3c6d2,size:.09,sizeAttenuation:true,transparent:true,opacity:.82,depthWrite:false
+  }));
+  points.userData={bits:[]}; points.visible=false; points.frustumCulled=false;
+  scene.add(points); return points;
+})();
+let currentSeason='winter';
+function refreshPetals(){
+  const cherries=treeGroups.filter(g=>g.userData.effectiveType==='cherry');
+  petals.visible=currentSeason==='spring' && cherries.length>0;
+  if(!petals.visible){ petals.userData.bits=[]; return; }
+  const rnd=seeded('spring-petals-'+cherries.length);
+  const n=petals.geometry.attributes.position.count;
+  petals.userData.bits=Array.from({length:n},(_,i)=>{
+    const tree=cherries[i%cherries.length];
+    const top=tree.position.y+tree.userData.height*tree.userData.currentScale*.82;
+    return {
+      x:tree.position.x+range(rnd,-2.4,2.4), z:tree.position.z+range(rnd,-2.4,2.4),
+      y:tree.position.y+rnd()*Math.max(1,top-tree.position.y),
+      floor:tree.position.y+.12, top, phase:rnd()*Math.PI*2, speed:range(rnd,.16,.38)
+    };
+  });
+}
+
+/* ---------- animals that come back ----------
+   They are made in code, like the trees. Birds stay far, deer stay near
+   the edge. Small and quiet is better than a funny cartoon animal. */
+function coatTexture(name,base,marks,spots=false){
+  return canvasTexture(256,256,(ctx,w,h)=>{
+    const rnd=seeded(name); ctx.fillStyle=base; ctx.fillRect(0,0,w,h);
+    for(let i=0;i<2600;i++){
+      ctx.strokeStyle=pick(rnd,marks); ctx.globalAlpha=range(rnd,.10,.30); ctx.lineWidth=1;
+      const x=rnd()*w,y=rnd()*h;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+range(rnd,-2,2),y+range(rnd,4,10)); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    if(spots) for(let i=0;i<54;i++){
+      ctx.fillStyle=`rgba(232,218,190,${range(rnd,.12,.30)})`;
+      ctx.beginPath();
+      ctx.ellipse(rnd()*w,rnd()*h,range(rnd,2,5),range(rnd,3,8),rnd()*3,0,Math.PI*2);
+      ctx.fill();
+    }
+  },{repeat:[2,2]});
+}
+const deerCoat=new THREE.MeshStandardMaterial({
+  map:coatTexture('deer-coat','#77563c',['#5d402b','#8d6a4a','#a07a56'],true),roughness:.96
+});
+const rabbitCoat=new THREE.MeshStandardMaterial({
+  map:coatTexture('rabbit-coat','#766b60',['#5c5349','#8a7d6e','#9a8d7c']),roughness:1
+});
+const darkAnimal=new THREE.MeshStandardMaterial({color:0x2c2721,roughness:.92});
+const paleAnimal=new THREE.MeshStandardMaterial({color:0xd8cfbc,roughness:.98});
+
+function ellipsoid(rx,ry,rz,material,x=0,y=0,z=0){
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),material);
+  mesh.scale.set(rx,ry,rz); mesh.position.set(x,y,z);
+  mesh.castShadow=true; mesh.receiveShadow=true;
+  return mesh;
+}
+function boneMesh(segments,material){
+  const geos=[];
+  for(const [a,b,r1,r2] of segments)
+    addSegment(geos,new THREE.Vector3(...a),new THREE.Vector3(...b),r1,r2??r1*.72,7);
+  const mesh=new THREE.Mesh(mergeGeometries(geos,false),material);
+  geos.forEach(g=>g.dispose());
+  mesh.castShadow=true; mesh.receiveShadow=true;
+  return mesh;
+}
+
+const birdWingTexture=canvasTexture(256,128,(ctx,w,h)=>{
+  const rnd=seeded('bird-feathers'); ctx.clearRect(0,0,w,h);
+  for(let i=0;i<34;i++){
+    const k=i/33, x=8+k*238, len=42+Math.sin(k*Math.PI)*48-k*18;
+    ctx.strokeStyle=i%3?'rgba(42,43,42,.94)':'rgba(82,78,70,.92)';
+    ctx.lineWidth=range(rnd,3,6); ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x,18+k*18);
+    ctx.quadraticCurveTo(x+12,18+len*.55,x+range(rnd,8,24),18+len); ctx.stroke();
+  }
+});
+const birdsGroup=new THREE.Group(), butterfliesGroup=new THREE.Group(),
+      rabbitsGroup=new THREE.Group(), deerGroup=new THREE.Group();
+scene.add(birdsGroup,butterfliesGroup,rabbitsGroup,deerGroup);
+const birdList=[], butterflyList=[], rabbitList=[], deerList=[];
+
+{
+  const wingGeo=new THREE.PlaneGeometry(.92,.32);
+  wingGeo.translate(.46,0,0); wingGeo.rotateX(-Math.PI/2);
+  const wingMat=new THREE.MeshStandardMaterial({
+    map:birdWingTexture,alphaTest:.22,side:THREE.DoubleSide,roughness:.95
+  });
+  const bodyMat=new THREE.MeshStandardMaterial({color:0x45413b,roughness:.96});
+  const breastMat=new THREE.MeshStandardMaterial({color:0x9a8f7d,roughness:.98});
+  const rnd=seeded('birds-over-forest');
+  for(let i=0;i<7;i++){
+    const bird=new THREE.Group();
+    bird.add(ellipsoid(.15,.12,.40,bodyMat));
+    bird.add(ellipsoid(.12,.09,.27,breastMat,0,-.055,.08));
+    bird.add(ellipsoid(.105,.105,.12,bodyMat,0,.07,.38));
+    const beak=new THREE.Mesh(new THREE.ConeGeometry(.035,.18,8),darkAnimal);
+    beak.rotation.x=Math.PI/2; beak.position.set(0,.055,.55); bird.add(beak);
+    const tail=new THREE.Mesh(new THREE.PlaneGeometry(.34,.42),wingMat);
+    tail.rotation.x=-Math.PI/2; tail.position.set(0,.015,-.52); bird.add(tail);
+    const wings=[];
+    for(const side of [1,-1]){
+      const pivot=new THREE.Group(); pivot.position.set(side*.08,.07,.05);
+      const wing=new THREE.Mesh(wingGeo,wingMat);
+      wing.scale.x=side; wing.castShadow=true;
+      pivot.add(wing); bird.add(pivot); wings.push(pivot);
+    }
+    bird.scale.setScalar(range(rnd,.76,.98));
+    birdsGroup.add(bird);
+    birdList.push({
+      group:bird,wings,radius:range(rnd,23,47),height:range(rnd,14,24),
+      phase:rnd()*Math.PI*2,speed:range(rnd,.055,.10)*(rnd()<.5?-1:1),
+      flap:range(rnd,5.2,7.4)
+    });
+  }
+}
+
+{
+  const wingTexture=canvasTexture(128,128,(ctx)=>{
+    ctx.clearRect(0,0,128,128);
+    ctx.fillStyle='#a96f35';
+    ctx.beginPath(); ctx.ellipse(66,38,58,31,-.28,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(58,91,48,27,.35,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#3d2b1d'; ctx.lineWidth=7;
+    ctx.beginPath(); ctx.ellipse(66,38,56,29,-.28,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(58,91,46,25,.35,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#e7d6ae';
+    for(const [x,y,r] of [[92,24,6],[108,42,5],[78,52,4],[84,92,5],[62,108,4]]){
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.strokeStyle='rgba(61,43,29,.65)'; ctx.lineWidth=3;
+    for(const y of [18,38,62,92,112]){
+      ctx.beginPath(); ctx.moveTo(8,64); ctx.quadraticCurveTo(58,y,118,y); ctx.stroke();
+    }
+  });
+  const wingGeo=new THREE.PlaneGeometry(.15,.15);
+  wingGeo.translate(.075,0,0); wingGeo.rotateX(-Math.PI/2);
+  const rnd=seeded('butterflies-in-grass');
+  for(let i=0;i<(isMobile?10:16);i++){
+    const butterfly=new THREE.Group();
+    const mat=new THREE.MeshStandardMaterial({
+      map:wingTexture,alphaTest:.25,side:THREE.DoubleSide,roughness:.9,
+      color:pick(rnd,[0xffffff,0xf0dfc2,0xd9c2a4,0xc7b7c9])
+    });
+    const wings=[];
+    for(const side of [1,-1]){
+      const pivot=new THREE.Group();
+      const wing=new THREE.Mesh(wingGeo,mat); wing.scale.x=side;
+      pivot.add(wing); butterfly.add(pivot); wings.push(pivot);
+    }
+    butterfly.add(ellipsoid(.018,.018,.11,darkAnimal));
+    butterfliesGroup.add(butterfly);
+    const a=rnd()*Math.PI*2,d=range(rnd,5,25);
+    butterflyList.push({
+      group:butterfly,wings,x:Math.cos(a)*d,z:Math.sin(a)*d,
+      phase:rnd()*Math.PI*2,speed:range(rnd,.55,.95),size:range(rnd,1.4,3.2)
+    });
+  }
+}
+
+{
+  const rnd=seeded('rabbits-at-edge-of-grass');
+  for(let i=0;i<4;i++){
+    const rabbit=new THREE.Group();
+    rabbit.add(ellipsoid(.20,.20,.33,rabbitCoat,0,.34,-.03));
+    rabbit.add(ellipsoid(.17,.18,.20,rabbitCoat,0,.38,.20));
+    rabbit.add(ellipsoid(.135,.14,.15,rabbitCoat,0,.53,.39));
+    rabbit.add(ellipsoid(.085,.075,.10,paleAnimal,0,.48,.52));
+    rabbit.add(ellipsoid(.075,.075,.065,paleAnimal,0,.38,-.38));
+    for(const side of [1,-1]){
+      rabbit.add(ellipsoid(.018,.018,.018,darkAnimal,side*.105,.57,.47));
+      rabbit.add(ellipsoid(.055,.07,.20,rabbitCoat,side*.17,.20,-.18));
+      rabbit.add(ellipsoid(.045,.035,.20,rabbitCoat,side*.18,.055,.02));
+      rabbit.add(boneMesh([[[side*.10,.28,.28],[side*.10,.05,.34],.035,.026]],rabbitCoat));
+    }
+    const ears=[];
+    for(const side of [1,-1]){
+      const ear=new THREE.Group(); ear.position.set(side*.065,.64,.34);
+      ear.add(ellipsoid(.045,.21,.026,rabbitCoat,0,.18,0));
+      ear.add(ellipsoid(.026,.16,.008,new THREE.MeshStandardMaterial({color:0xa98d82,roughness:1}),0,.17,.024));
+      ear.rotation.set(-.28,0,side*-.10);
+      rabbit.add(ear); ears.push(ear);
+    }
+    rabbit.scale.setScalar(range(rnd,.88,1.08));
+    rabbitsGroup.add(rabbit);
+    const a=i/4*Math.PI*2+range(rnd,-.4,.4),d=range(rnd,15,29);
+    rabbitList.push({
+      group:rabbit,ears,x:Math.cos(a)*d,z:Math.sin(a)*d,
+      rx:range(rnd,2.6,5),rz:range(rnd,1.8,3.6),phase:rnd()*Math.PI*2,
+      speed:range(rnd,.10,.16)*(rnd()<.5?-1:1)
+    });
+  }
+}
+
+function makeDeer(withAntlers,seed){
+  const rnd=seeded(seed), deer=new THREE.Group();
+  deer.add(ellipsoid(.30,.34,.68,deerCoat,0,1.08,0));
+  deer.add(ellipsoid(.27,.31,.30,deerCoat,0,1.10,.43));
+  deer.add(ellipsoid(.28,.32,.28,deerCoat,0,1.12,-.43));
+  deer.add(ellipsoid(.22,.20,.48,paleAnimal,0,.90,.02));
+  const legs=[];
+  for(const side of [1,-1]){
+    legs.push(
+      [[side*.19,1.02,.45],[side*.20,.56,.48],.075,.045],
+      [[side*.20,.56,.48],[side*.20,.07,.45],.040,.028],
+      [[side*.21,1.04,-.45],[side*.23,.62,-.34],.095,.052],
+      [[side*.23,.62,-.34],[side*.21,.07,-.50],.042,.028]
+    );
+    for(const z of [.45,-.50]){
+      const hoof=new THREE.Mesh(new THREE.BoxGeometry(.075,.07,.13),darkAnimal);
+      hoof.position.set(side*(z>0?.20:.21),.035,z+.025); hoof.castShadow=true; deer.add(hoof);
+    }
+  }
+  deer.add(boneMesh(legs,deerCoat));
+
+  const neck=new THREE.Group(); neck.position.set(0,1.14,.56); deer.add(neck);
+  neck.add(ellipsoid(.135,.36,.16,deerCoat,0,.30,.01));
+  const head=new THREE.Group(); head.position.set(0,.68,.05); neck.add(head);
+  head.add(ellipsoid(.13,.15,.20,deerCoat,0,0,.03));
+  head.add(ellipsoid(.085,.095,.19,deerCoat,0,-.035,.22));
+  head.add(ellipsoid(.055,.045,.045,darkAnimal,0,-.025,.40));
+  for(const side of [1,-1]){
+    head.add(ellipsoid(.022,.026,.022,darkAnimal,side*.105,.035,.13));
+    const ear=ellipsoid(.16,.045,.075,deerCoat,side*.20,.10,-.03);
+    ear.rotation.set(.15,side*-.35,side*.28); head.add(ear);
+  }
+  if(withAntlers){
+    const antlerMat=new THREE.MeshStandardMaterial({color:0x8a7965,roughness:1});
+    const parts=[];
+    for(const side of [1,-1]){
+      const a=[side*.07,.12,-.03],b=[side*.17,.38,-.10],c=[side*.24,.66,-.05];
+      parts.push([a,b,.026,.018],[b,c,.017,.008],
+        [b,[side*.30,.48,.08],.013,.006],
+        [[side*.21,.53,-.08],[side*.34,.68,.05],.011,.005],
+        [a,[side*.12,.30,.10],.012,.006]);
+    }
+    head.add(boneMesh(parts,antlerMat));
+  }
+  const tail=new THREE.Group(); tail.position.set(0,1.24,-.68); deer.add(tail);
+  tail.add(ellipsoid(.055,.18,.045,deerCoat,0,-.14,-.03));
+  tail.add(ellipsoid(.045,.13,.025,paleAnimal,0,-.15,-.075));
+  deer.userData={neck,head,tail,phase:rnd()*Math.PI*2};
+  return deer;
+}
+{
+  const places=[
+    {x:-34,z:-24,turn:.75,antlers:true,scale:1.08},
+    {x:-29,z:-30,turn:1.05,antlers:false,scale:.96},
+    {x:38,z:-20,turn:-.85,antlers:false,scale:1.0}
+  ];
+  places.forEach((place,i)=>{
+    const deer=makeDeer(place.antlers,'deer-'+i);
+    deer.position.set(place.x,groundHeight(place.x,place.z),place.z);
+    deer.rotation.y=place.turn; deer.scale.setScalar(place.scale);
+    deerGroup.add(deer); deerList.push(deer);
+  });
+}
+
+function updateWildlife(treeCount){
+  const shown=wildlifeFor(PREVIEW_WILDLIFE ?? treeCount);
+  birdsGroup.visible=shown.birds;
+  butterfliesGroup.visible=shown.butterflies;
+  rabbitsGroup.visible=shown.rabbits;
+  deerGroup.visible=shown.deer;
+  return shown;
+}
+
+function updateAnimals(t){
+  if(birdsGroup.visible) for(const b of birdList){
+    const a=b.phase+t*b.speed;
+    const nextA=a+.035*Math.sign(b.speed);
+    b.group.position.set(
+      Math.cos(a)*b.radius,
+      b.height+Math.sin(t*.37+b.phase)*1.15,
+      Math.sin(a)*b.radius
+    );
+    b.group.lookAt(Math.cos(nextA)*b.radius,b.group.position.y,Math.sin(nextA)*b.radius);
+    const glide=.35+.65*Math.max(0,Math.sin(t*.22+b.phase*2));
+    const flap=Math.sin(t*b.flap+b.phase)*.58*glide+.08;
+    b.wings[0].rotation.z=flap; b.wings[1].rotation.z=-flap;
+  }
+  if(butterfliesGroup.visible) for(const b of butterflyList){
+    const x=b.x+Math.sin(t*b.speed+b.phase)*b.size+Math.sin(t*1.7+b.phase*2)*.35;
+    const z=b.z+Math.cos(t*b.speed*.83+b.phase)*b.size*.75;
+    b.group.position.set(x,groundHeight(x,z)+.75+Math.sin(t*2.1+b.phase)*.28,z);
+    b.group.rotation.y=Math.atan2(
+      Math.cos(t*b.speed+b.phase),-Math.sin(t*b.speed*.83+b.phase)
+    );
+    const flap=.18+Math.abs(Math.sin(t*13+b.phase))*.95;
+    b.wings[0].rotation.z=flap; b.wings[1].rotation.z=-flap;
+  }
+  if(rabbitsGroup.visible) for(const r of rabbitList){
+    const a=r.phase+t*r.speed;
+    const x=r.x+Math.cos(a)*r.rx, z=r.z+Math.sin(a)*r.rz;
+    const hop=Math.max(0,Math.sin(t*3.4+r.phase*3));
+    r.group.position.set(x,groundHeight(x,z)+hop*hop*.20,z);
+    r.group.rotation.y=Math.atan2(-Math.sin(a)*r.rx*Math.sign(r.speed),
+                                   Math.cos(a)*r.rz*Math.sign(r.speed));
+    r.group.rotation.x=-hop*.10+.025;
+    r.ears.forEach((ear,i)=>{ ear.rotation.x=-.28-hop*.22+(i?.04:-.02); });
+  }
+  if(deerGroup.visible) for(const deer of deerList){
+    const u=deer.userData;
+    const cycle=.5+.5*Math.sin(t*.16+u.phase);
+    const grazing=smoothstep(.28,.72,cycle);
+    u.neck.rotation.x=lerp(.46,2.42,grazing)+Math.sin(t*.8+u.phase)*.025*grazing;
+    u.head.rotation.x=lerp(-.38,-1.72,grazing);
+    u.tail.rotation.x=.12+Math.max(0,Math.sin(t*1.7+u.phase*4))*.28;
+    u.tail.rotation.z=Math.sin(t*2.3+u.phase)*.08;
+  }
+}
+
+function updateWeather(dt,t){
+  if(petals.visible){
+    const a=petals.geometry.attributes.position.array;
+    petals.userData.bits.forEach((bit,i)=>{
+      if(!reducedMotion){
+        bit.y-=bit.speed*dt; bit.x+=Math.sin(t*.8+bit.phase)*dt*.22;
+        if(bit.y<bit.floor) bit.y=bit.top;
+      }
+      a.set([bit.x,bit.y,bit.z+(reducedMotion?0:Math.cos(t*.6+bit.phase)*.18)],i*3);
+    });
+    petals.geometry.attributes.position.needsUpdate=true;
+  }
+}
+
+/* One good daylight, all day. Winter gets a little fog, summer a little
+   haze, spring clearer air and more flowers. Nothing more than that. */
+function setSkyColour(uniform,colour){
+  const c=colour.clone().convertLinearToSRGB();
+  uniform.value.set(c.r,c.g,c.b);
+}
+function applyEnvironment(){
+  currentSeason=seasonForMonth(ageNow().getMonth()+1);
+  const horizon=new THREE.Color(0xc7d6d1), low=new THREE.Color(0x94b8d6),
+        zenith=new THREE.Color(0x2e639e), lightColor=new THREE.Color(0xfff0cf);
+  let fog=.0017, cloud=1;
+  if(currentSeason==='winter'){ fog=.0023; cloud=.88; horizon.lerp(new THREE.Color(0xb9c4c2),.28); }
+  else if(currentSeason==='spring'){ fog=.0014; cloud=.92; }
+  else if(currentSeason==='summer'){ fog=.0020; cloud=.72; horizon.lerp(new THREE.Color(0xd8c9a3),.30); }
+  else if(currentSeason==='monsoon'){ fog=.0022; cloud=1.25; }
+  else fog=.0018;
+
+  setSkyColour(sky.material.uniforms.horizonColor,horizon);
+  setSkyColour(sky.material.uniforms.lowColor,low);
+  setSkyColour(sky.material.uniforms.zenithColor,zenith);
+  setSkyColour(sky.material.uniforms.sunColor,lightColor);
+  sky.material.uniforms.sunDir.value.copy(sunDirection);
+  sky.material.uniforms.sunStrength.value=1;
+  scene.fog.color.copy(horizon); scene.fog.density=fog;
+
+  sun.position.copy(sunDirection).multiplyScalar(75);
+  sun.color.copy(lightColor); sun.intensity=2.75;
+  skyLight.color.copy(low).lerp(new THREE.Color(0xffffff),.18);
+  skyLight.groundColor.set(0x40543a);
+  skyLight.intensity=0.82;
+  bounce.intensity=.32;
+  renderer.toneMappingExposure=1.02;
+
+  const cloudColour=horizon.clone().lerp(new THREE.Color(0xffffff),.42);
+  for(const item of clouds){
+    item.material.opacity=Math.min(.96,item.userData.baseOpacity*cloud);
+    item.material.color.copy(cloudColour);
+  }
+  flowerPoints.material.transparent=true;
+  flowerPoints.material.size=currentSeason==='spring'?.108:.075;
+  flowerPoints.material.opacity=currentSeason==='winter'?.38:1;
+  leafMaterials.cherry.color.set(currentSeason==='spring'?0xffd9e2:0xffffff);
+  refreshPetals();
+  return {season:currentSeason,phase:'day'};
+}
+
+function addSegment(geometries,start,end,r1,r2,radial=7){
+  const dir=end.clone().sub(start), len=dir.length();
+  if(len<.001) return;
+  const geo=new THREE.CylinderGeometry(Math.max(r2,.008),Math.max(r1,.012),len,radial,1,false);
+  geo.translate(0,len/2,0);
+  const q=new THREE.Quaternion().setFromUnitVectors(UP,dir.clone().normalize());
+  geo.applyQuaternion(q); geo.translate(start.x,start.y,start.z);
+  geometries.push(geo);
+}
+function bentDirection(dir,rnd,angle,upBias=0){
+  const axis=new THREE.Vector3(range(rnd,-1,1),range(rnd,-.35,.35),range(rnd,-1,1));
+  if(axis.lengthSq()<.01) axis.set(1,0,0);
+  axis.normalize();
+  const out=dir.clone().applyAxisAngle(axis,angle*range(rnd,.65,1.2));
+  out.y+=upBias;
+  return out.normalize();
+}
+function growBranch(geos,anchors,start,dir,length,radius,depth,rnd,opts){
+  let p=start.clone(), d=dir.clone().normalize();
+  const steps=depth>1?3:2;
+  for(let i=0;i<steps;i++){
+    const segLen=length/steps;
+    const next=p.clone().addScaledVector(d,segLen);
+    next.y += (opts.lift||0)*segLen*(i/steps);
+    addSegment(geos,p,next,radius*(1-i/(steps*3)),radius*(1-(i+1)/(steps*3)),depth>1?7:5);
+    p=next;
+    d=bentDirection(d,rnd,opts.crook??.12,opts.upBias??.025);
+    if(depth<=1) anchors.push({p:p.clone(),dir:d.clone(),weight:depth===0?1:.62});
+  }
+  if(depth<=0){ anchors.push({p:p.clone(),dir:d.clone(),weight:1.15}); return; }
+  const children=rnd()<.28?3:2;
+  for(let i=0;i<children;i++){
+    const spread=(opts.spread??.48)*(i===0?.48:1);
+    const nd=bentDirection(d,rnd,spread,opts.upBias??.035);
+    growBranch(geos,anchors,p,nd,length*range(rnd,.62,.78),radius*range(rnd,.52,.68),depth-1,rnd,opts);
+  }
+}
+
+function broadleafStructure(type,rnd){
+  const geos=[],anchors=[];
+  const cfg={
+    oak:{trunk:4.1,radius:.32,branches:8,branchLen:2.35,spread:.54,lift:.10,lean:.12,height:7.6},
+    cherry:{trunk:3.5,radius:.23,branches:8,branchLen:2.2,spread:.62,lift:.15,lean:.18,height:6.8},
+    willow:{trunk:3.7,radius:.36,branches:9,branchLen:2.05,spread:.56,lift:.20,lean:.15,height:7.4},
+    young:{trunk:3.6,radius:.17,branches:6,branchLen:1.7,spread:.5,lift:.12,lean:.1,height:6.4},
+    /* banyan spreads wider than it is tall, mango sits heavy and round,
+       neem is open and light, poplar goes straight up like a pencil,
+       gulmohar opens like an umbrella, amaltas hangs its flowers,
+       maple is a neat round tree in red */
+    banyan:{trunk:2.9,radius:.48,branches:11,branchLen:3.1,spread:.66,lift:-.02,lean:.1,height:7.0,outward:1.15,up:.34},
+    mango:{trunk:3.1,radius:.34,branches:10,branchLen:2.15,spread:.6,lift:.06,lean:.1,height:7.0,outward:.98,up:.5},
+    neem:{trunk:4.4,radius:.24,branches:9,branchLen:2.3,spread:.58,lift:.16,lean:.16,height:8.0,outward:.9,up:.72},
+    poplar:{trunk:6.4,radius:.18,branches:12,branchLen:1.15,spread:.3,lift:.34,lean:.03,height:10.2,outward:.34,up:1.15,low:.3},
+    gulmohar:{trunk:3.4,radius:.26,branches:10,branchLen:2.9,spread:.64,lift:.02,lean:.14,height:6.9,outward:1.12,up:.4},
+    amaltas:{trunk:3.8,radius:.22,branches:8,branchLen:2.2,spread:.58,lift:.08,lean:.16,height:7.2,outward:.94,up:.6},
+    maple:{trunk:4.0,radius:.26,branches:9,branchLen:2.15,spread:.52,lift:.12,lean:.1,height:7.8,outward:.88,up:.7}
+  }[type];
+  let p=new THREE.Vector3(0,-.12,0);
+  let dir=new THREE.Vector3(range(rnd,-cfg.lean,cfg.lean),1,range(rnd,-cfg.lean,cfg.lean)).normalize();
+  const trunkPoints=[p.clone()];
+  const sections=6;
+  for(let i=0;i<sections;i++){
+    const next=p.clone().addScaledVector(dir,cfg.trunk/sections);
+    const r1=cfg.radius*(1-i/sections*.62), r2=cfg.radius*(1-(i+1)/sections*.62);
+    addSegment(geos,p,next,r1,r2,10);
+    p=next; trunkPoints.push(p.clone());
+    dir=bentDirection(dir,rnd,.09,.08);
+  }
+  // root flare, half buried in the soil
+  for(let i=0;i<7;i++){
+    const a=i/7*Math.PI*2+rnd()*.5;
+    addSegment(geos,new THREE.Vector3(0,.28,0),
+      new THREE.Vector3(Math.cos(a)*range(rnd,.45,.78),-.12,Math.sin(a)*range(rnd,.45,.78)),
+      cfg.radius*.42,.035,6);
+  }
+  for(let i=0;i<cfg.branches;i++){
+    const low=cfg.low??.64; const t=low+(1-low)*(i/(cfg.branches-1));
+    const idx=Math.min(sections,Math.max(2,Math.round(t*sections)));
+    const start=trunkPoints[idx].clone();
+    const a=(i/cfg.branches)*Math.PI*2+range(rnd,-.35,.35);
+    const outward=cfg.outward??(type==='willow'?.82:.94);
+    const up=cfg.up??.6;
+    const d=new THREE.Vector3(Math.cos(a)*outward,up*range(rnd,.65,1.35),Math.sin(a)*outward).normalize();
+    /* The writing is carved on the front of the trunk. Low branches growing
+       straight through it would hide it, so they lean to the sides. */
+    if(d.z>.28 && t<.86){ d.x+=(d.x<0?-1:1)*.75; d.z=.22; d.normalize(); }
+    growBranch(geos,anchors,start,d,cfg.branchLen*range(rnd,.82,1.12),cfg.radius*range(rnd,.34,.48),3,rnd,
+      {spread:cfg.spread,lift:cfg.lift,crook:.14,upBias:type==='willow'?.07:.035});
+  }
+  if(type==='banyan'){ // roots coming down from the branches, the way a bargad does
+    for(let i=0;i<9;i++){
+      const a=i/9*Math.PI*2+range(rnd,-.3,.3), d=range(rnd,1.6,3.0);
+      const x=Math.cos(a)*d,z=Math.sin(a)*d,top=range(rnd,3.2,4.4);
+      let q=new THREE.Vector3(x,top,z);
+      for(let k=0;k<4;k++){
+        const n=new THREE.Vector3(q.x+range(rnd,-.07,.07),top-(k+1)*top/4,q.z+range(rnd,-.07,.07));
+        addSegment(geos,q,n,.030,.042,5); q=n;
+      }
+    }
+  }
+  // a leader continuing through the crown
+  growBranch(geos,anchors,p,dir,1.7,cfg.radius*.34,3,rnd,{spread:.46,lift:.05,crook:.11,upBias:.08});
+  return {geos,anchors,height:cfg.height||7.6,
+    trunk:{points:trunkPoints,radius:cfg.radius,taper:.62,top:cfg.trunk}};
+}
+
+function pineStructure(rnd){
+  const geos=[],anchors=[];
+  const height=9.4;
+  let p=new THREE.Vector3(0,-.12,0), dir=new THREE.Vector3(range(rnd,-.025,.025),1,range(rnd,-.025,.025)).normalize();
+  const points=[p.clone()];
+  for(let i=0;i<12;i++){
+    const next=p.clone().addScaledVector(dir,height/12);
+    addSegment(geos,p,next,.27*(1-i/12*.82),.27*(1-(i+1)/12*.82),9);
+    p=next; points.push(p.clone()); dir=bentDirection(dir,rnd,.025,.12);
+  }
+  for(let i=0;i<6;i++){
+    const a=i/6*Math.PI*2+rnd()*.4;
+    addSegment(geos,new THREE.Vector3(0,.22,0),new THREE.Vector3(Math.cos(a)*.58,-.12,Math.sin(a)*.58),.11,.025,6);
+  }
+  // whorls: long, slightly drooping lower limbs to short upright shoots at top
+  for(let level=0;level<15;level++){
+    const t=level/14, y=1.75+t*7.15;
+    const trunkPoint=points[Math.min(12,Math.round(y/height*12))].clone(); trunkPoint.y=y;
+    const branchCount=level<3?6:8;
+    const len=lerp(2.75,.48,Math.pow(t,.82));
+    for(let i=0;i<branchCount;i++){
+      const a=(i/branchCount)*Math.PI*2+level*.47+range(rnd,-.16,.16);
+      let q=trunkPoint.clone();
+      let d=new THREE.Vector3(Math.cos(a),lerp(-.08,.42,t),Math.sin(a)).normalize();
+      const steps=4;
+      for(let s=0;s<steps;s++){
+        const next=q.clone().addScaledVector(d,len/steps);
+        next.y += (s<2?-.035:.075)*(1-t*.5); // droop, then tips turn up
+        addSegment(geos,q,next,.055*(1-t*.45)*(1-s/steps*.65),.018,5);
+        q=next; d=bentDirection(d,rnd,.08,.025);
+        if(s>0) anchors.push({p:q.clone(),dir:d.clone(),weight:s===steps-1?1.1:.72});
+        // small side shoots
+        if(s>0 && rnd()<.82){
+          const sd=bentDirection(d,rnd,.62,.02);
+          const end=q.clone().addScaledVector(sd,len*range(rnd,.14,.24));
+          addSegment(geos,q,end,.018,.007,4);
+          anchors.push({p:end,dir:sd,weight:.8});
+        }
+      }
+    }
+  }
+  anchors.push({p:new THREE.Vector3(p.x,height+.25,p.z),dir:UP.clone(),weight:1});
+  return {geos,anchors,height:height+.5,trunk:{points,radius:.27,taper:.82,top:height}};
+}
+
+function makeCanopy(type,anchors,rnd){
+  const baseCounts={oak:1900,pine:2000,cherry:1900,willow:1300,young:1100,banyan:2200,
+    mango:2300,neem:1500,poplar:1700,gulmohar:1900,amaltas:1700,maple:1900};
+  const count=Math.round((baseCounts[type]||1700)*QUALITY);
+  const geo=new THREE.PlaneGeometry(1,1);
+  if(type==='willow') geo.translate(0,-.5,0);
+  const mesh=new THREE.InstancedMesh(geo,leafMaterials[type],count);
+  mesh.castShadow=true;
+  mesh.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:leafTextures[type],alphaTest:.18});
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
+  const weighted=[];
+  anchors.forEach(a=>{ const n=Math.max(1,Math.round(a.weight*3)); for(let i=0;i<n;i++) weighted.push(a); });
+  for(let i=0;i<count;i++){
+    const a=weighted[Math.floor(rnd()*weighted.length)];
+    v.copy(a.p);
+    if(type==='pine'){
+      v.x+=range(rnd,-.38,.38); v.y+=range(rnd,-.2,.28); v.z+=range(rnd,-.38,.38);
+      e.set(range(rnd,-.75,.75),rnd()*Math.PI*2,range(rnd,-.6,.6));
+      const s=range(rnd,.5,.9); sc.set(s,s*range(rnd,.8,1.12),s);
+    }else if(type==='willow'){
+      v.x+=range(rnd,-.42,.42); v.y+=range(rnd,-.12,.3); v.z+=range(rnd,-.42,.42);
+      e.set(range(rnd,-.1,.1),rnd()*Math.PI*2,range(rnd,-.12,.12));
+      sc.set(range(rnd,.55,.95),range(rnd,1.7,3.15),1);
+    }else{
+      // dense shell around branch ends, with enough interior cards to avoid holes
+      const theta=rnd()*Math.PI*2, phi=Math.acos(range(rnd,-1,1)), d=Math.pow(rnd(),.42)*.82;
+      v.x+=Math.sin(phi)*Math.cos(theta)*d;
+      v.y+=Math.cos(phi)*d*.72+range(rnd,-.08,.18);
+      v.z+=Math.sin(phi)*Math.sin(theta)*d;
+      e.set(rnd()*Math.PI,rnd()*Math.PI*2,rnd()*Math.PI);
+      const s=range(rnd,.46,.84); sc.set(s,s*range(rnd,.82,1.08),s);
+    }
+    q.setFromEuler(e); m.compose(v,q,sc); mesh.setMatrixAt(i,m);
+    // sunlit outer leaves and shaded interior variation
+    const light=clamp(.72+v.y*.035+range(rnd,-.13,.16),.62,1.12);
+    col.setRGB(light*range(rnd,.9,1.03),light,light*range(rnd,.86,.99));
+    mesh.setColorAt(i,col);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+  return mesh;
+}
+
+
+function wrapCanvasText(ctx,text,maxWidth,maxLines){
+  const words=String(text||'').trim().split(/\s+/).filter(Boolean);
+  const lines=[]; let line='';
+  for(const word of words){
+    const test=line?line+' '+word:word;
+    if(ctx.measureText(test).width>maxWidth && line){ lines.push(line); line=word; }
+    else line=test;
+    if(lines.length>=maxLines) break;
+  }
+  if(line && lines.length<maxLines) lines.push(line);
+  if(lines.length===maxLines && words.join(' ')!==lines.join(' '))
+    lines[maxLines-1]=lines[maxLines-1].replace(/\s+\S*$/,'')+'...';
+  return lines;
+}
+
+/* The goal, carved straight into the trunk, the way people cut their
+   name into a real tree. No board, no nails, nothing hanging. This is a
+   thin curved skin that follows the front of the trunk, a few millimetres
+   over the bark: pale rubbed wood where the knife went, dark cut letters
+   with a pale edge. A sapling trunk is thin, so the full goal, date and
+   days left are also on the paper tag when you tap the tree. */
+function carvedWriting(tree,structure){
+  const c=document.createElement('canvas'); c.width=384; c.height=1024;
+  const ctx=c.getContext('2d');
+  const rnd=seeded('carving-'+tree.id);
+  ctx.clearRect(0,0,384,1024);
+  // Irregular pale scar, wider in the middle, never a rectangle.
+  const edge=y=>{
+    const t=y/1024, belly=Math.sin(Math.min(1,Math.max(0,t))*Math.PI);
+    return 58+belly*92+Math.sin(y*.021+rnd()*0)*10+Math.sin(y*.007+2)*14;
+  };
+  for(let i=0;i<2600;i++){
+    const y=18+rnd()*988, half=edge(y)*(0.55+rnd()*.45);
+    const x=192+(rnd()*2-1)*half;
+    ctx.strokeStyle=rnd()>.72?'rgba(84,62,38,.34)':
+      (rnd()>.4?'rgba(178,146,102,.30)':'rgba(146,116,78,.30)');
+    ctx.lineWidth=range(rnd,1,4.2); ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.lineTo(x+range(rnd,-5,5),y+range(rnd,14,64)); ctx.stroke();
+  }
+  for(let i=0;i<130;i++){ // dark bark cracks coming back through the scar
+    const y=rnd()*1024, x=192+(rnd()*2-1)*edge(y);
+    ctx.strokeStyle='rgba(43,30,18,.42)'; ctx.lineWidth=range(rnd,.7,2.2);
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+range(rnd,-6,6),y+range(rnd,18,80)); ctx.stroke();
+  }
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const cut=(line,y,size)=>{
+    ctx.font='700 '+size+'px Kalam, cursive';
+    ctx.save(); ctx.translate(192,y); ctx.rotate((rnd()-.5)*.018);
+    ctx.fillStyle='rgba(232,207,164,.78)'; ctx.fillText(line,2,3); // pale cut edge
+    ctx.fillStyle='#241407'; ctx.fillText(line,0,0);               // dark groove
+    ctx.restore();
+  };
+  const name=(tree.name||'').slice(0,18);
+  let nameSize=72;
+  ctx.font='700 '+nameSize+'px Kalam, cursive';
+  while(nameSize>38 && ctx.measureText(name).width>292){ nameSize-=4; ctx.font='700 '+nameSize+'px Kalam, cursive'; }
+  cut(name,118,nameSize);
+  // a short knife line under the name
+  ctx.strokeStyle='rgba(36,20,7,.8)'; ctx.lineWidth=4; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(112,184); ctx.quadraticCurveTo(192,176,272,186); ctx.stroke();
+  ctx.strokeStyle='rgba(232,207,164,.55)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(112,189); ctx.quadraticCurveTo(192,181,272,191); ctx.stroke();
+  if(tree.founder){
+    cut('14 Dec 2026',292,52);
+  }else if(tree.goal){
+    let size=54, lines=[];
+    while(size>34){
+      ctx.font='700 '+size+'px Kalam, cursive';
+      lines=wrapCanvasText(ctx,tree.goal,286,8);
+      if(lines.length*size*1.18<=690) break;
+      size-=4;
+    }
+    lines.forEach((line,i)=>cut(line,268+i*size*1.18,size));
+  }
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+
+  // Curved skin following the real trunk points, so lean and taper match.
+  const trunk=structure.trunk, pts=trunk.points;
+  const centreAt=y=>{
+    if(y<=pts[0].y) return pts[0].clone();
+    for(let i=1;i<pts.length;i++){
+      if(y<=pts[i].y){
+        const a=pts[i-1],b=pts[i],k=(y-a.y)/Math.max(.0001,b.y-a.y);
+        return a.clone().lerp(b,clamp(k,0,1));
+      }
+    }
+    return pts[pts.length-1].clone();
+  };
+  const y0=.42, y1=treeTypeOf(tree)==='pine'&&typeRevealed(tree)?1.68:Math.min(2.18,trunk.top*.60);
+  const rows=18, cols=14, halfAngle=1.02;
+  const pos=[],uv=[],idx=[];
+  for(let r=0;r<=rows;r++){
+    const y=lerp(y0,y1,r/rows), centre=centreAt(y);
+    const t=clamp((y+.12)/(trunk.top+.12),0,1);
+    const radius=trunk.radius*(1-t*trunk.taper)+.012;
+    for(let q=0;q<=cols;q++){
+      const a=lerp(-halfAngle,halfAngle,q/cols);
+      pos.push(centre.x+Math.sin(a)*radius,y,centre.z+Math.cos(a)*radius);
+      uv.push(q/cols,r/rows);
+    }
+  }
+  for(let r=0;r<rows;r++) for(let q=0;q<cols;q++){
+    const a=r*(cols+1)+q,b=a+1,d=a+cols+1,e=d+1;
+    idx.push(a,d,b,b,d,e);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    map:tex,transparent:true,roughness:.97,side:THREE.DoubleSide,depthWrite:false,
+    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+    alphaTest:.04
+  }));
+  mesh.renderOrder=2;
+  mesh.userData.isCarving=true;
+  return mesh;
+}
+
+/* Fruit, only when the work is done. Real round fruit hanging in the
+   branches, big enough to see even on a young tree. Pine gets cones. */
+function makeFruit(tree,anchors,currentScale,height,kind=treeTypeOf(tree)){
+  const rnd=seeded('fruit-'+tree.id);
+  const spots=anchors.filter(a=>a.p.y>height*.34);
+  const use=spots.length?spots:anchors;
+  const count=Math.min(kind==='cherry'?90:64,use.length*2);
+  const geo=new THREE.SphereGeometry(1,12,10);
+  const mesh=new THREE.InstancedMesh(geo,
+    new THREE.MeshStandardMaterial({roughness:.42,metalness:0}),count);
+  mesh.castShadow=true;
+  const colours={
+    oak:[0xc73e22,0xd95426,0xe07a28,0xb9341e],
+    cherry:[0x9e1f2e,0xb82636,0xc93240],
+    willow:[0xd98a24,0xe39b2c,0xc9761e],
+    pine:[0x6e4a26,0x7d5730,0x5d3e20],
+    mango:[0xe0a52a,0xedae30,0xd18f22,0xc46a24],
+    neem:[0xd9c25a,0xcbb34a,0xe4d078],
+    banyan:[0xb8322a,0xc94030,0xa82c26],
+    poplar:[0x9aa86a,0x8a9a5e], maple:[0xc46a2c,0xb85a26],
+    gulmohar:[0x6e4a26,0x7d5730], amaltas:[0x4a3a26,0x5a4630]
+  }[kind]||[0xc73e22];
+  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),
+        v=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
+  for(let i=0;i<count;i++){
+    const a=use[Math.floor(rnd()*use.length)];
+    v.set(a.p.x*currentScale+range(rnd,-.16,.16),
+          a.p.y*currentScale+range(rnd,-.14,.08),
+          a.p.z*currentScale+range(rnd,-.16,.16));
+    e.set(range(rnd,-.3,.3),rnd()*Math.PI*2,range(rnd,-.3,.3)); q.setFromEuler(e);
+    const r=kind==='cherry'||kind==='banyan'?range(rnd,.026,.040):range(rnd,.038,.058);
+    if(kind==='pine'||kind==='gulmohar'||kind==='amaltas') sc.set(r*.6,r*2.1,r*.6); else if(kind==='mango') sc.set(r*1.25,r*1.05,r*1.25); else sc.set(r,r*.94,r);
+    m.compose(v,q,sc); mesh.setMatrixAt(i,m);
+    mesh.setColorAt(i,col.set(pick(rnd,colours)));
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
+  mesh.userData.isFruit=true;
+  return mesh;
+}
+
+/* One small green shoot beside a dry tree. This is the whole point: the
+   tree dried, but something is still alive, so do not stop. */
+function makeShoot(tree){
+  const rnd=seeded('shoot-'+tree.id);
+  const shoot=new THREE.Group();
+  const stemMat=new THREE.MeshStandardMaterial({color:0x4d6b34,roughness:.9});
+  const geos=[];
+  let p=new THREE.Vector3(0,0,0);
+  for(let i=0;i<3;i++){
+    const next=new THREE.Vector3(p.x+range(rnd,-.05,.09),p.y+.19,p.z+range(rnd,-.04,.04));
+    addSegment(geos,p,next,.022-i*.005,.016-i*.004,6); p=next;
+  }
+  for(let i=0;i<5;i++){
+    const a=i/5*Math.PI*2+rnd()*.6, y=.28+i*.07;
+    addSegment(geos,new THREE.Vector3(p.x*.5,y,0),
+      new THREE.Vector3(Math.cos(a)*.20,y+.13,Math.sin(a)*.20),.008,.004,4);
+  }
+  const stem=new THREE.Mesh(mergeGeometries(geos,false),stemMat);
+  stem.castShadow=true; shoot.add(stem);
+  geos.forEach(g=>g.dispose());
+  const leafMat=new THREE.MeshStandardMaterial({map:leafTextures.oak,alphaTest:.34,
+    side:THREE.DoubleSide,roughness:.9,color:0xcff0b8});
+  for(let i=0;i<9;i++){
+    const a=i/9*Math.PI*2+rnd()*.5;
+    const leaf=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),leafMat);
+    leaf.position.set(Math.cos(a)*range(rnd,.06,.20),range(rnd,.34,.66),Math.sin(a)*range(rnd,.06,.20));
+    leaf.rotation.set(range(rnd,-.7,.7),rnd()*Math.PI*2,range(rnd,-.5,.5));
+    leaf.castShadow=true; shoot.add(leaf);
+  }
+  shoot.position.set(.72,0,.48);
+  shoot.userData.isShoot=true;
+  return shoot;
+}
+
+
+/* Stones round the soil, nothing else. Stakes and rope looked like
+   scaffolding round the tree in the phone photo, so they are gone. */
+function makeTreeCare(tree,grown){
+  const rnd=seeded('care-'+tree.id), group=new THREE.Group();
+  const stones=[];
+  const ringR=lerp(.62,1.02,grown);
+  for(let i=0;i<13;i++){
+    const a=i/13*Math.PI*2+range(rnd,-.09,.09);
+    const g=new THREE.DodecahedronGeometry(range(rnd,.075,.13),0);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(
+      new THREE.Euler(rnd()*3,rnd()*3,rnd()*3)));
+    g.scale(1,.62,1);
+    g.translate(Math.cos(a)*ringR,.035,Math.sin(a)*ringR);
+    stones.push(g);
+  }
+  const stoneMesh=new THREE.Mesh(mergeGeometries(stones,false),
+    new THREE.MeshStandardMaterial({color:0x8a8578,roughness:.97,flatShading:true}));
+  stoneMesh.castShadow=true; stoneMesh.receiveShadow=true; group.add(stoneMesh);
+  stones.forEach(g=>g.dispose());
+  return group;
+}
+
+function buildTree(tree){
+  const grown=treeGrowth(tree);
+  const revealed=typeRevealed(tree);
+  const kind=revealed?treeTypeOf(tree):'young';
+  const rnd=seeded(tree.id+'-'+kind+'-3d');
+  const structure=kind==='pine'?pineStructure(rnd):broadleafStructure(kind,rnd);
+  const group=new THREE.Group();
+  const soil=new THREE.Mesh(
+    new THREE.CircleGeometry(kind==='pine'?.9:1.18,36),
+    new THREE.MeshStandardMaterial({map:dirtTexture,transparent:true,roughness:1,depthWrite:false})
+  );
+  soil.rotation.x=-Math.PI/2; soil.position.y=.025; soil.receiveShadow=true; group.add(soil);
+
+  /* Only the plant itself grows, carving and all. The place you can tap
+     stays big enough for a finger on a phone. */
+  const plant=new THREE.Group(); group.add(plant);
+  const wood=new THREE.Mesh(mergeGeometries(structure.geos,false),barkMaterial);
+  wood.castShadow=true; wood.receiveShadow=true; plant.add(wood);
+  structure.geos.forEach(g=>g.dispose());
+
+  const canopy=makeCanopy(kind,structure.anchors,rnd);
+  plant.add(canopy);
+
+  const baseScale=tree.founder?1.06:range(rnd,.86,1.08);
+  const ageDays=treeAgeDays(tree);
+  const currentScale=baseScale*grown;
+  plant.scale.setScalar(currentScale);
+  soil.scale.setScalar(lerp(.58,1,grown));
+  // A young tree also carries fewer leaves. The same tree fills out as
+  // months pass; it is not only a big tree made small.
+  const maxLeaves=canopy.count;
+  const fullLeaves=Math.max(120,Math.floor(maxLeaves*lerp(.66,1,grown)));
+  const state=goalState(tree);
+  let fruit=null, shoot=null, carving=null;
+  if(state==='dry'){
+    // Time finished, work not done. Brown, thin, clearly dry. Not horror,
+    // and the green shoot beside it is still alive.
+    canopy.material=dryLeafMaterial;
+    canopy.customDepthMaterial=new THREE.MeshDepthMaterial({
+      depthPacking:THREE.RGBADepthPacking,map:dryLeafTexture,alphaTest:.18});
+    canopy.count=Math.max(45,Math.floor(fullLeaves*.20));
+    shoot=makeShoot(tree); group.add(shoot);
+  }else if(state==='recovering'){
+    // Tried again. Green is back, leaves still filling in, shoot stays.
+    const retry=plantedDate(tree.retryAt);
+    const back=retry?clamp((ageNow()-retry)/86400000/30,0,1):1;
+    canopy.count=Math.max(70,Math.floor(fullLeaves*lerp(.48,1,back)));
+    shoot=makeShoot(tree); shoot.scale.setScalar(1.25); group.add(shoot);
+  }else canopy.count=fullLeaves;
+  if(state==='done'){
+    fruit=makeFruit(tree,structure.anchors,currentScale,structure.height,kind);
+    group.add(fruit);
+  }
+  group.add(makeTreeCare(tree,grown));
+  if(tree.goal || tree.founder){
+    carving=carvedWriting(tree,structure);
+    plant.add(carving); // in the plant, so it grows with the trunk
+  }
+
+  /* No name floating in the air. The name is carved in the trunk, and
+     written in full on the paper tag when you tap the tree. */
+  const label=new THREE.Object3D(); label.visible=false; group.add(label);
+
+  const hit=new THREE.Mesh(
+    new THREE.CylinderGeometry(kind==='pine'?1.65:2.25,kind==='pine'?1.25:1.7,structure.height,10),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false})
+  );
+  const hitHeight=Math.max(1.7,structure.height*currentScale);
+  const hitWidth=Math.max(.42,grown);
+  hit.scale.set(hitWidth,hitHeight/structure.height,hitWidth);
+  hit.position.y=hitHeight/2;
+  hit.userData.tree=tree;
+  group.add(hit);
+
+  group.userData={
+    tree,plant,canopy,label,hit,height:structure.height,baseScale,currentScale,
+    ageDays,grown,state,fruit,shoot,carving,effectiveType:kind,revealed,fullLeaves,maxLeaves,phase:rnd()*Math.PI*2,
+    growStart:0,growing:false  };
+  /* No random turning now. The carving is on the front of the trunk, so
+     a person who taps their tree is taken to the side where it can be read.
+     Every tree shape is already different from its own seed. */
+  return group;
+}
+
+/* ---------- land, state and interaction ---------- */
+const SPOTS=(()=>{
+  const rnd=seeded('one-dollar-forest-3d-land');
+  const spots=[
+    new THREE.Vector3(6.8,0,-3.4), new THREE.Vector3(-7.2,0,1.8),
+    new THREE.Vector3(3.8,0,-9.2), new THREE.Vector3(-4.6,0,-8.4),
+    new THREE.Vector3(10.5,0,4.8), new THREE.Vector3(-11,0,-4.8)
+  ];
+  let guard=0;
+  while(spots.length<64 && guard++<5000){
+    const a=rnd()*Math.PI*2;
+    const d=7+Math.sqrt(rnd())*31;
+    const p=new THREE.Vector3(Math.cos(a)*d,0,Math.sin(a)*d);
+    if(Math.hypot(p.x,p.z)<6.2) continue;
+    if(spots.some(s=>s.distanceTo(p)<5.15)) continue;
+    spots.push(p);
+  }
+  // Keep the first six visible and welcoming; scatter the rest naturally.
+  const rest=spots.splice(6);
+  for(let i=rest.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [rest[i],rest[j]]=[rest[j],rest[i]]; }
+  return spots.concat(rest);
+})();
+const CAPACITY=SPOTS.length+1;
+
+function loadTrees(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');
+    if(!Array.isArray(raw)) return [];
+    const seen=new Set();
+    return raw.filter(t=>t&&typeof t.name==='string'&&t.name.trim()).map((t,i)=>{
+      let id=String(t.id||('old-demo-'+i));
+      while(seen.has(id)) id+='-again';
+      seen.add(id);
+      return {
+      id, name:String(t.name).slice(0,40),
+      country:String(t.country||'').slice(0,40), message:String(t.message||'').slice(0,80),
+      type:TYPES[t.type]?t.type:'', plantedAt:String(t.plantedAt||''),
+      goal:String(t.goal||'').slice(0,90), deadline:String(t.deadline||''),
+      doneAt:String(t.doneAt||''), retryAt:String(t.retryAt||''),
+      retries:Math.max(0,Math.min(99,Number(t.retries)||0))
+      };
+    }).map(t=>{
+      /* Trees saved by older versions: no goal is fine, a goal with a
+         broken date must not dry a tree or print blank dates. */
+      if(t.goal && !plantedDate(t.deadline) && !t.doneAt) t.goal='';
+      if(t.doneAt && !plantedDate(t.doneAt)) t.doneAt='';
+      if(t.retryAt && !plantedDate(t.retryAt)) t.retryAt='';
+      return t;
+    }).slice(0,SPOTS.length);
+  }catch{ return []; }
+}
+function saveTrees(){ try{localStorage.setItem(STORE_KEY,JSON.stringify(demoTrees));}catch{} }
+let demoTrees=loadTrees();
+const treeGroups=[];
+const hitMeshes=[];
+let selected=null;
+
+const selectionRing=new THREE.Mesh(
+  new THREE.RingGeometry(1.25,1.38,64),
+  new THREE.MeshBasicMaterial({color:0xe7b85c,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false})
+);
+selectionRing.rotation.x=-Math.PI/2; selectionRing.visible=false; scene.add(selectionRing);
+
+function addTree(tree,spot,grow=false){
+  const group=buildTree(tree);
+  group.position.set(spot.x,groundHeight(spot.x,spot.z),spot.z);
+  if(grow && !reducedMotion){
+    group.userData.growing=true;
+    group.userData.growStart=performance.now();
+    group.userData.plant.scale.setScalar(.035);
+  }
+  scene.add(group); treeGroups.push(group); hitMeshes.push(group.userData.hit);
+  refreshPetals();
+  return group;
+}
+const founderGroup=addTree(FOUNDER,new THREE.Vector3(0,0,0));
+demoTrees.forEach((tree,i)=>addTree(tree,SPOTS[i]));
+
+function updateCounter(){
+  const total=demoTrees.length+1;
+  document.getElementById('treeCount').textContent=total;
+  document.getElementById('treeCountLabel').textContent=total===1?'tree so far':'trees so far';
+  document.getElementById('spotCount').textContent=(CAPACITY-total)+' spots still empty';
+  document.getElementById('plantBtn').disabled=total>=CAPACITY;
+  document.getElementById('plantBtn').textContent=total>=CAPACITY?'All 65 spots are full':'Plant my tree (demo)';
+  updateWildlife(total);
+  refreshPetals();
+}
+updateCounter();
+applyEnvironment();
+
+
+function treeNumberOf(tree){
+  if(tree.founder) return 1;
+  const i=demoTrees.indexOf(tree);
+  return i<0?demoTrees.length+2:i+2;
+}
+function disposeGroup(group){
+  group.traverse(o=>{
+    if(o.geometry) o.geometry.dispose();
+    if(o.isSprite){ o.material.map?.dispose(); o.material.dispose(); }
+  });
+}
+/* Same tree, same spot, new state. Fruit, dry leaves and the shoot are
+   built from the tree itself, so changing the register changes the land. */
+function replaceTree(group){
+  const i=treeGroups.indexOf(group);
+  if(i<0) return group;
+  const fresh=buildTree(group.userData.tree);
+  fresh.position.copy(group.position);
+  scene.remove(group); disposeGroup(group);
+  treeGroups[i]=fresh; hitMeshes[i]=fresh.userData.hit;
+  scene.add(fresh); refreshPetals();
+  /* No confetti and no stamp on the tree. The fruit itself says it is done. */
+  selectTree(fresh);
+  return fresh;
+}
+
+/* A certificate worth keeping. Heavy cream paper on deep green, gold
+   rules, the tree itself in the middle with its roots, and a wax seal
+   pressed in the corner. All drawn in code, print ink colours, no glass,
+   no template. It is Rootwish's own certificate and says so at the bottom:
+   no government, no university, no outside authority. */
+function certLeaf(ctx,x,y,len,rot,col){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.fillStyle=col;
+  ctx.beginPath(); ctx.moveTo(-len/2,0);
+  ctx.bezierCurveTo(-len*.15,-len*.30,len*.25,-len*.30,len/2,0);
+  ctx.bezierCurveTo(len*.25,len*.30,-len*.15,len*.30,-len/2,0); ctx.fill();
+  ctx.strokeStyle='rgba(230,235,200,.35)'; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(-len/2,0); ctx.lineTo(len/2,0); ctx.stroke();
+  ctx.restore();
+}
+function certTree(ctx,tree,kind,cx,ground){
+  const rnd=seeded('cert-tree-'+tree.id);
+  const type=treeTypeOf(tree);
+  const segs=[],tips=[],mids=[];
+  function branch(x,y,ang,len,wid,depth){
+    const bend=range(rnd,-.16,.16);
+    const ex=x+Math.cos(ang+bend*.4)*len, ey=y+Math.sin(ang+bend*.4)*len;
+    const mx=x+Math.cos(ang)*len*.52+range(rnd,-9,9), my=y+Math.sin(ang)*len*.52;
+    segs.push({x,y,mx,my,ex,ey,wid});
+    if(depth<=2) mids.push({x:ex,y:ey});
+    if(depth<=0){ tips.push({x:ex,y:ey}); return; }
+    const n=depth>2?(rnd()<.4?3:2):2;
+    for(let i=0;i<n;i++){
+      const spread=(i-(n-1)/2)*range(rnd,.42,.66)+range(rnd,-.1,.1);
+      branch(ex,ey,ang+bend+spread,len*range(rnd,.66,.8),Math.max(1.6,wid*.62),depth-1);
+    }
+  }
+  const lean=range(rnd,-26,26);
+  const topX=cx+lean, topY=ground-330;
+  const mains=type==='poplar'?5:7;
+  for(let i=0;i<mains;i++){
+    const t=i/(mains-1);
+    const ang=-Math.PI/2+(t-.5)*(type==='poplar'?.75:type==='banyan'||type==='gulmohar'?2.15:1.85)+range(rnd,-.09,.09);
+    const sx=cx+lean*(.55+t*.3), sy=ground-205-Math.sin(t*Math.PI)*105-range(rnd,0,35);
+    branch(sx,sy,ang,type==='poplar'?210:range(rnd,165,205),13,4);
+  }
+  branch(topX,topY+40,-Math.PI/2+range(rnd,-.1,.1),150,11,4);
+
+  const GREENS={maple:['#7a2e1e','#8f3a20','#a64a24','#bc612c','#c97a34'],
+    mango:['#1e4426','#244f2a','#2b5c30','#336838','#3d7440'],
+    cherry:['#c97b9b','#d98ca7','#e7a7bd','#f0bfd0','#4a7a44'],
+    gulmohar:['#2f5f36','#b8321c','#cf4520','#e05a26','#477e47'],
+    amaltas:['#3a6a3c','#d9a51e','#e8bc2c','#f2cf4a','#558a4e']};
+  const greens=GREENS[type]||['#22492a','#2b572f','#356737','#41753d','#508244','#63904f'];
+  const done=kind==='done';
+  // back leaves, dark, so the crown has depth
+  const spots=[...tips,...mids];
+  const leafRound=(count,cols,rMin,rMax,alpha)=>{
+    ctx.globalAlpha=alpha;
+    for(let i=0;i<count;i++){
+      const a=spots[Math.floor(rnd()*spots.length)];
+      const ang=rnd()*Math.PI*2, d=Math.sqrt(rnd())*range(rnd,rMin,rMax);
+      certLeaf(ctx,a.x+Math.cos(ang)*d,a.y+Math.sin(ang)*d*.82,
+        range(rnd,26,48),rnd()*Math.PI*2,pick(rnd,cols));
+    }
+    ctx.globalAlpha=1;
+  };
+  if(done) leafRound(520,greens.slice(0,3),30,105,1);
+  else leafRound(90,['#6e4f2a','#7d5c31','#8f6b3a'],20,70,.9);
+
+  // roots first, under the ground line
+  ctx.lineCap='round';
+  function root(x,y,ang,len,wid,depth){
+    const ex=x+Math.cos(ang)*len, ey=y+Math.sin(ang)*len;
+    ctx.strokeStyle=depth>1?'rgba(74,56,38,.95)':'rgba(96,76,52,.8)';
+    ctx.lineWidth=wid; ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.quadraticCurveTo((x+ex)/2+range(rnd,-8,8),(y+ey)/2,ex,ey); ctx.stroke();
+    if(depth<=0) return;
+    root(ex,ey,ang+range(rnd,-.55,-.1),len*.68,Math.max(1.2,wid*.62),depth-1);
+    root(ex,ey,ang+range(rnd,.1,.55),len*.68,Math.max(1.2,wid*.62),depth-1);
+  }
+  for(let i=0;i<7;i++)
+    root(cx+range(rnd,-18,18),ground+4,Math.PI/2+(i/6-.5)*1.9,range(rnd,40,56),7,3);
+
+  // trunk, tapered and a little crooked, with bark lines
+  ctx.fillStyle='#4c3a28';
+  ctx.beginPath();
+  ctx.moveTo(cx-40,ground+8);
+  ctx.bezierCurveTo(cx-30,ground-120,cx+lean*.4-19,ground-230,topX-11,topY+30);
+  ctx.lineTo(topX+13,topY+30);
+  ctx.bezierCurveTo(cx+lean*.4+21,ground-230,cx+32,ground-120,cx+42,ground+8);
+  ctx.closePath(); ctx.fill();
+  for(let i=0;i<46;i++){
+    const t=rnd(), y=ground-t*320, x=cx+lean*t+range(rnd,-24,24)*(1-t*.55);
+    ctx.strokeStyle=rnd()<.5?'rgba(30,22,15,.55)':'rgba(140,112,78,.5)';
+    ctx.lineWidth=range(rnd,1.4,3); ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+range(rnd,-6,6),y-26,x+range(rnd,-9,9),y-range(rnd,34,72)); ctx.stroke();
+  }
+  // the carving, a pale scar on the trunk
+  ctx.save(); ctx.translate(cx+lean*.35,ground-150); ctx.rotate(-.03);
+  ctx.fillStyle='rgba(216,192,150,.92)';
+  ctx.beginPath(); ctx.ellipse(0,0,17,58,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(70,52,34,.9)'; ctx.lineWidth=2.4;
+  for(let i=0;i<5;i++){ const y=-36+i*18;
+    ctx.beginPath(); ctx.moveTo(-10+rnd()*4,y);
+    ctx.bezierCurveTo(-3,y-5,3,y+5,10-rnd()*4,y-2); ctx.stroke(); }
+  ctx.restore();
+
+  for(const sgm of segs){
+    ctx.strokeStyle='#4c3a28'; ctx.lineWidth=sgm.wid;
+    ctx.beginPath(); ctx.moveTo(sgm.x,sgm.y);
+    ctx.quadraticCurveTo(sgm.mx,sgm.my,sgm.ex,sgm.ey); ctx.stroke();
+  }
+  if(done){
+    leafRound(620,greens,24,92,1);
+    leafRound(200,greens.slice(-2),10,60,1);
+    // fruit, the whole reason for this paper
+    const FRUIT={mango:['#e0a52a','#edae30','#d18f22'],cherry:['#9e1f2e','#b82636'],
+      neem:['#d9c25a','#cbb34a'],pine:['#6e4a26','#7d5730'],banyan:['#b8322a','#c94030']};
+    const cols=FRUIT[type]||['#c73e22','#d95426','#e07a28','#b9341e'];
+    for(let i=0;i<64;i++){
+      const a=spots[Math.floor(rnd()*spots.length)];
+      const x=a.x+range(rnd,-70,70), y=a.y+range(rnd,-46,62), r=range(rnd,10,17);
+      ctx.strokeStyle='rgba(74,56,38,.8)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+range(rnd,-6,6),y-r-14); ctx.stroke();
+      ctx.fillStyle=pick(rnd,cols);
+      ctx.beginPath(); ctx.ellipse(x,y,r*.92,r,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,240,210,.75)';
+      ctx.beginPath(); ctx.ellipse(x-r*.34,y-r*.38,r*.26,r*.16,-.6,0,Math.PI*2); ctx.fill();
+    }
+  }else{
+    // green coming back, and the shoot that never died
+    leafRound(190,['#4a7a3e','#578a46','#689a50','#7cab5e'],14,66,1);
+    const sx=cx+315;
+    ctx.strokeStyle='#3f612f'; ctx.lineWidth=7; ctx.beginPath();
+    ctx.moveTo(sx,ground+6); ctx.quadraticCurveTo(sx-14,ground-110,sx+18,ground-215); ctx.stroke();
+    for(let i=0;i<26;i++){
+      const t=rnd(), y=ground-60-t*185, x=sx+Math.sin(t*3)*14+range(rnd,-58,58)*(0.35+t*.65);
+      certLeaf(ctx,x,y,range(rnd,38,66),rnd()*Math.PI*2,
+        pick(rnd,['#4a7a3e','#578a46','#689a50','#7cab5e','#8fbc70']));
+    }
+  }
+  // ground: a low mound, grass, stones
+  ctx.strokeStyle='#33502f'; ctx.lineWidth=4; ctx.beginPath();
+  ctx.moveTo(cx-430,ground+10);
+  ctx.bezierCurveTo(cx-220,ground-16,cx+220,ground-16,cx+430,ground+10); ctx.stroke();
+  for(let i=0;i<240;i++){
+    const x=cx+range(rnd,-425,425), y=ground+8-Math.cos((x-cx)/430*Math.PI/2)*14+range(rnd,-3,5);
+    ctx.strokeStyle=pick(rnd,['#4a703c','#587e44','#688a4c','#7a9558']);
+    ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+range(rnd,-4,4),y-14,x+range(rnd,-13,13),y-range(rnd,18,36)); ctx.stroke();
+  }
+  for(let i=0;i<11;i++){
+    const x=cx+(i/10-.5)*360+range(rnd,-12,12);
+    ctx.fillStyle=pick(rnd,['#8a8578','#7a7568','#98927f']);
+    ctx.beginPath(); ctx.ellipse(x,ground+4,range(rnd,13,22),range(rnd,7,11),0,0,Math.PI*2); ctx.fill();
+  }
+}
+function certSeal(ctx,x,y,r,treeNumber){
+  const rnd=seeded('wax-seal');
+  ctx.save(); ctx.translate(x,y); ctx.rotate(-.07);
+  ctx.fillStyle='rgba(60,30,20,.35)';
+  ctx.beginPath(); ctx.ellipse(5,9,r*1.02,r*.98,0,0,Math.PI*2); ctx.fill();
+  const wax=(rr,col)=>{
+    ctx.fillStyle=col; ctx.beginPath();
+    for(let i=0;i<=44;i++){
+      const a=i/44*Math.PI*2, d=rr*(1+Math.sin(a*5+1.3)*.028+Math.sin(a*11)*.016);
+      const px=Math.cos(a)*d, py=Math.sin(a)*d;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+    }
+    ctx.closePath(); ctx.fill();
+  };
+  wax(r,'#6d1f1c'); wax(r*.93,'#7d2822'); wax(r*.78,'#73231f');
+  ctx.strokeStyle='rgba(232,190,130,.85)'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(0,0,r*.78,0,Math.PI*2); ctx.stroke();
+  ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(0,0,r*.70,0,Math.PI*2); ctx.stroke();
+  // a little tree pressed into the wax
+  ctx.strokeStyle='rgba(240,205,150,.95)'; ctx.lineCap='round';
+  ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(0,r*.42);
+  ctx.quadraticCurveTo(-4,r*.1,2,-r*.12); ctx.stroke();
+  for(const [dx,dy] of [[-38,-30],[-20,-52],[0,-62],[22,-52],[40,-28],[-30,-6],[32,-4]]){
+    ctx.lineWidth=3.4; ctx.beginPath(); ctx.moveTo(2,-r*.08);
+    ctx.quadraticCurveTo(dx*.5,dy*.6,dx*r/70,dy*r/70); ctx.stroke();
+    ctx.fillStyle='rgba(240,205,150,.95)';
+    ctx.beginPath(); ctx.arc(dx*r/70,dy*r/70,5.5,0,Math.PI*2); ctx.fill();
+  }
+  ctx.lineWidth=3;
+  for(const dx of [-34,-16,0,18,36]){
+    ctx.beginPath(); ctx.moveTo(0,r*.42);
+    ctx.quadraticCurveTo(dx*.5,r*.56,dx*r/70,r*.66); ctx.stroke();
+  }
+  ctx.fillStyle='rgba(240,205,150,.95)'; ctx.textAlign='center';
+  ctx.font='700 '+(r*.21)+'px Hind, sans-serif';
+  const word='ROOTWISH';
+  for(let i=0;i<word.length;i++){
+    const a=-Math.PI/2+(i-(word.length-1)/2)*.21;
+    ctx.save(); ctx.translate(Math.cos(a)*r*.86,Math.sin(a)*r*.86);
+    ctx.rotate(a+Math.PI/2); ctx.fillText(word[i],0,0); ctx.restore();
+  }
+  ctx.font='700 '+(r*.19)+'px Hind, sans-serif';
+  ctx.fillText('No. '+treeNumber,0,r*.92);
+  ctx.restore();
+}
+function certificateCanvas(tree,kind){
+  const d=certificateData(tree,kind,treeNumberOf(tree));
+  const W=1600,H=2000,c=document.createElement('canvas'); c.width=W; c.height=H;
+  const ctx=c.getContext('2d');
+  const rnd=seeded('certificate-'+tree.id+'-'+kind);
+  const done=kind==='done';
+  ctx.fillStyle='#17331f'; ctx.fillRect(0,0,W,H);
+  for(let i=0;i<5000;i++){
+    ctx.fillStyle=rnd()>.5?'rgba(239,230,204,.05)':'rgba(0,0,0,.14)';
+    ctx.fillRect(rnd()*W,rnd()*H,range(rnd,1,3),range(rnd,1,3));
+  }
+  ctx.fillStyle='#f1e5c8'; ctx.fillRect(52,52,W-104,H-104);
+  for(let i=0;i<15000;i++){
+    ctx.fillStyle=rnd()>.5?'rgba(130,108,70,.09)':'rgba(255,252,240,.15)';
+    ctx.fillRect(52+rnd()*(W-104),52+rnd()*(H-104),range(rnd,1,3.4),range(rnd,1,3));
+  }
+  ctx.lineCap='round';
+  for(let i=0;i<420;i++){ // paper fibres
+    const x=70+rnd()*(W-140), y=70+rnd()*(H-140);
+    ctx.strokeStyle='rgba(150,128,88,.16)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+range(rnd,-22,22),y+range(rnd,-5,5)); ctx.stroke();
+  }
+  // gold rules, the way a press would print them
+  ctx.strokeStyle='#b98a34'; ctx.lineWidth=5; ctx.strokeRect(84,84,W-168,H-168);
+  ctx.lineWidth=1.8; ctx.strokeRect(102,102,W-204,H-204);
+  ctx.strokeStyle='#27432c'; ctx.lineWidth=2.6; ctx.strokeRect(122,122,W-244,H-244);
+  for(const [x,y,sx,sy] of [[122,122,1,1],[W-122,122,-1,1],[122,H-122,1,-1],[W-122,H-122,-1,-1]]){
+    ctx.save(); ctx.translate(x,y); ctx.scale(sx,sy);
+    ctx.strokeStyle='#33502f'; ctx.lineWidth=3.4;
+    ctx.beginPath(); ctx.moveTo(6,86); ctx.bezierCurveTo(10,40,40,10,86,6); ctx.stroke();
+    for(let i=0;i<7;i++){
+      const t=i/6, px=8+t*74, py=82-t*74+Math.sin(t*Math.PI)*-12;
+      certLeaf(ctx,px+13,py-6,34,-.7+t*.5,i%2?'#41753d':'#b98a34');
+      certLeaf(ctx,px-4,py+14,28,.9-t*.4,i%2?'#b98a34':'#356737');
+    }
+    ctx.restore();
+  }
+
+  ctx.textAlign='center';
+  ctx.fillStyle='#1d3a24'; ctx.font='104px "Yatra One", Hind, sans-serif';
+  ctx.fillText('Rootwish',W/2,238);
+  ctx.fillStyle='#7a6c4d'; ctx.font='700 27px Hind, sans-serif';
+  try{ ctx.letterSpacing='6px'; }catch(e){}
+  ctx.fillText('FOREST REGISTER · BOOK NO. 1 · TREE NO. '+d.treeNumber,W/2,292);
+  try{ ctx.letterSpacing='0px'; }catch(e){}
+  ctx.strokeStyle='#b98a34'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(340,328); ctx.lineTo(720,328);
+  ctx.moveTo(880,328); ctx.lineTo(1260,328); ctx.stroke();
+  ctx.save(); ctx.translate(W/2,328); ctx.rotate(Math.PI/4);
+  ctx.fillStyle='#b98a34'; ctx.fillRect(-11,-11,22,22); ctx.restore();
+  ctx.fillStyle='#27432c'; ctx.font='66px "Yatra One", Hind, sans-serif';
+  ctx.fillText(done?'Fruit has come on this tree':'You did not stop',W/2,424);
+
+  ctx.save(); ctx.translate(W/2,1072); ctx.scale(.66,.66); ctx.translate(-W/2,-1072);
+  certTree(ctx,tree,kind,W/2,1072); ctx.restore();
+
+  let nameSize=98;
+  const nameText=d.name+(d.country?'  ·  '+d.country:'');
+  do{ ctx.font='700 '+nameSize+'px Kalam, cursive'; nameSize-=4; }
+  while(ctx.measureText(nameText).width>1180 && nameSize>44);
+  ctx.fillStyle='#27406e'; ctx.fillText(nameText,W/2,1268);
+  ctx.fillStyle='#55492f'; ctx.font='31px Hind, sans-serif';
+  ctx.fillText(done
+    ? 'wrote this on '+(d.revealed?'their '+d.type.toLowerCase()+' tree':'their tree')+', and then did it'
+    : 'the tree dried, one green shoot stayed alive, and this person wrote again',W/2,1326);
+  ctx.fillStyle='#27406e'; ctx.font='700 56px Kalam, cursive';
+  const goalLines=wrapCanvasText(ctx,'“'+d.goal+'”',1120,3);
+  goalLines.forEach((line,i)=>ctx.fillText(line,W/2,1412+i*64));
+
+  const cols=done
+    ? [['PLANTED',d.planted],['DONE',d.done],
+       ['TIME IT TOOK',d.took?ymdInWords(d.took):'']]
+    : [['PLANTED',d.planted],['TRIED AGAIN',d.retried],
+       ['NEW TIME TILL',d.deadline]];
+  const dy=1412+goalLines.length*64+54;
+  ctx.strokeStyle='rgba(185,138,52,.8)'; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.moveTo(240,dy-52); ctx.lineTo(W-240,dy-52); ctx.stroke();
+  cols.forEach(([label,value],i)=>{
+    const x=400+i*400;
+    ctx.fillStyle='#7a6c4d'; ctx.font='700 23px Hind, sans-serif';
+    try{ ctx.letterSpacing='4px'; }catch(e){}
+    ctx.fillText(label,x,dy);
+    try{ ctx.letterSpacing='0px'; }catch(e){}
+    ctx.fillStyle='#2b2a24'; ctx.font='600 32px Hind, sans-serif';
+    ctx.fillText(value||'—',x,dy+48);
+    if(i<2){ ctx.strokeStyle='rgba(122,108,77,.4)'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x+200,dy-26); ctx.lineTo(x+200,dy+52); ctx.stroke(); }
+  });
+  if(d.retries){
+    ctx.fillStyle='#55492f'; ctx.font='28px Hind, sans-serif';
+    ctx.fillText(done?'This tree dried once, and this person tried again. That is also written here.'
+      :'Times tried again: '+d.retries,W/2,dy+102);
+  }
+
+  // signature left, wax seal right
+  ctx.textAlign='left';
+  ctx.save(); ctx.translate(238,1796); ctx.rotate(-.045);
+  ctx.fillStyle='#27406e'; ctx.font='700 72px Kalam, cursive';
+  ctx.fillText('Yuvraj',0,0); ctx.restore();
+  ctx.strokeStyle='rgba(70,90,130,.55)'; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.moveTo(232,1824); ctx.lineTo(560,1824); ctx.stroke();
+  ctx.fillStyle='#6d6046'; ctx.font='25px Hind, sans-serif';
+  ctx.fillText('the boy who planted the first tree, 14 Dec 2026',232,1860);
+  ctx.font='700 23px Hind, sans-serif'; ctx.fillStyle='#7a6c4d';
+  ctx.fillText('Register no. RW-'+String(d.treeNumber).padStart(4,'0'),232,1706);
+  certSeal(ctx,1305,1768,108,d.treeNumber);
+  ctx.textAlign='center'; ctx.fillStyle='#efe6cc'; ctx.font='21px Hind, sans-serif';
+  ctx.fillText('Rootwish’s own certificate, from this website only. Demo. The tree is virtual, no real tree was planted.',W/2,H-18);
+  return c;
+}
+function downloadCertificate(tree,kind){
+  const canvas=certificateCanvas(tree,kind);
+  const a=document.createElement('a');
+  a.download='rootwish-tree-'+treeNumberOf(tree)+'-'+(kind==='done'?'done':'tried-again')+'.png';
+  a.href=canvas.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  return certificateData(tree,kind,treeNumberOf(tree));
+}
+
+function markDone(group){
+  const tree=group.userData.tree;
+  tree.doneAt=new Date().toISOString();
+  saveTrees();
+  const fresh=replaceTree(group);
+  downloadCertificate(tree,'done');
+  toast('Fruit has come on your tree. Certificate downloaded.');
+  return fresh;
+}
+function tryAgain(group,goal,choice){
+  const tree=group.userData.tree;
+  if(goal && goal.trim()) tree.goal=goal.trim().slice(0,90);
+  tree.deadline=deadlineFromChoice(choice||'5m');
+  tree.doneAt=''; tree.retryAt=new Date().toISOString();
+  tree.retries=(Number(tree.retries)||0)+1;
+  saveTrees();
+  const fresh=replaceTree(group);
+  downloadCertificate(tree,'retry');
+  toast('Green is coming back. Tried again certificate downloaded.');
+  return fresh;
+}
+function makeButton(text,className,onClick){
+  const b=document.createElement('button');
+  b.type='button'; b.className=className; b.textContent=text;
+  b.addEventListener('click',onClick);
+  return b;
+}
+function timeSelect(){
+  const select=document.createElement('select');
+  select.className='time-pick';
+  for(const [value,label] of GOAL_TIMES){
+    const o=document.createElement('option');
+    o.value=value; o.textContent=label; if(value==='5m') o.selected=true;
+    select.appendChild(o);
+  }
+  select.value='5m';
+  return select;
+}
+function renderCardActions(group,state){
+  const box=document.getElementById('tcActions');
+  box.textContent='';
+  const tree=group.userData.tree;
+  if(tree.founder || !tree.goal) return;
+  if(state==='done'){
+    box.appendChild(makeButton('Download my certificate','primary',
+      ()=>downloadCertificate(tree,'done')));
+    if(tree.retries) box.appendChild(makeButton('Tried again certificate','paper-link',
+      ()=>downloadCertificate(tree,'retry')));
+    return;
+  }
+  if(state==='dry'){
+    const label=document.createElement('label');
+    label.textContent='Write it again, same work or new work';
+    box.appendChild(label);
+    const input=document.createElement('input');
+    input.className='retry-goal'; input.maxLength=90; input.value=tree.goal;
+    box.appendChild(input);
+    const when=document.createElement('label');
+    when.textContent='How much time this time?';
+    box.appendChild(when);
+    const select=timeSelect(); box.appendChild(select);
+    box.appendChild(makeButton('I will try again','primary',
+      ()=>tryAgain(group,input.value,select.value)));
+    box.appendChild(makeButton('I did it, late but done','paper-link',
+      ()=>markDone(group)));
+    return;
+  }
+  box.appendChild(makeButton('I did it','primary',()=>markDone(group)));
+  if(tree.retries) box.appendChild(makeButton('Download tried again certificate','paper-link',
+    ()=>downloadCertificate(tree,'retry')));
+}
+
+/* The timer on the paper tag, only when you tap a tree. Years, months
+   and days, nothing else. A goal is not a stopwatch. */
+function renderTimer(tree,state){
+  const box=document.getElementById('tcTimer');
+  box.textContent='';
+  if(!tree || tree.founder || !tree.goal) return;
+  const deadline=plantedDate(tree.deadline);
+  if(state==='dry'){
+    const el=document.createElement('div'); el.className='timer-over';
+    el.textContent='Time is over'; box.appendChild(el); return;
+  }
+  let head='', y=null;
+  if(state==='done'){
+    const a=plantedDate(tree.plantedAt), b=plantedDate(tree.doneAt);
+    if(!a||!b) return;
+    head='Done in'; y=ymdBetween(a,b);
+  }else{
+    if(!deadline) return;
+    head='Time left'; y=ymdBetween(ageNow(),deadline);
+  }
+  const h=document.createElement('div'); h.className='timer-head';
+  h.textContent=head; box.appendChild(h);
+  const row=document.createElement('div'); row.className='timer-boxes';
+  for(const [n,label] of [[y.years,y.years===1?'year':'years'],
+      [y.months,y.months===1?'month':'months'],[y.days,y.days===1?'day':'days']]){
+    const cell=document.createElement('div'); cell.className='timer-box';
+    const b=document.createElement('b'); b.textContent=n;
+    const sp=document.createElement('span'); sp.textContent=label;
+    cell.append(b,sp); row.appendChild(cell);
+  }
+  box.appendChild(row);
+}
+const card=document.getElementById('treeCard');
+function selectTree(group,show=true){
+  selected=group;
+  if(!group){ card.classList.remove('show'); selectionRing.visible=false; renderTimer(null); return; }
+  const tree=group.userData.tree;
+  document.getElementById('tcName').textContent=tree.name;
+  const planted=plantingDateInWords(tree.plantedAt);
+  document.getElementById('tcMeta').textContent=[
+    group.userData.revealed?TYPES[treeTypeOf(tree)]+' tree':'young tree, not known yet',tree.country,tree.founder?'first tree':'demo tree',
+    planted?'planted '+planted:'',ageInWords(treeAgeDays(tree))
+  ].filter(Boolean).join(' · ');
+  document.getElementById('tcMsg').textContent=tree.message?'“'+tree.message+'”':'';
+  const state=group.userData.state;
+  document.getElementById('tcGoalHead').textContent=
+    tree.goal?'Written on this tree':tree.founder?'Written on this tree':'';
+  document.getElementById('tcGoal').textContent=tree.goal||'';
+  let status='';
+  if(tree.founder) status='My own goal is not written here yet. When I write it, it will go on this tree like everybody else.';
+  else if(!tree.goal) status='This demo tree was planted before goals came in this forest.';
+  else if(state==='done') status='Done on '+dateAndTimeInWords(tree.doneAt)+'. That is why fruit is on this tree.'+
+    (tree.retries?' This person tried again '+tree.retries+(tree.retries===1?' time.':' times.'):'');
+  else if(state==='dry') status='Time was till '+dateAndTimeInWords(tree.deadline)+', and '+timeLeftInWords(tree)+
+    '. So the tree has dried. Look beside it. One small green shoot is still standing. It is alive, so do not stop here.';
+  else if(state==='recovering') status='This tree had dried. Then this person tried again, so green is coming back slowly. Time till '+
+    dateAndTimeInWords(tree.deadline)+'.';
+  else status='Time till '+dateAndTimeInWords(tree.deadline)+
+    '. Do the work, come back and press I did it. Fruit will come.';
+  if(tree.goal && !group.userData.revealed && state!=='done' && state!=='dry')
+    status+=' Nobody knows yet what tree this will become. It will show itself as it grows.';
+  document.getElementById('tcStatus').textContent=status;
+  renderTimer(tree,state);
+  renderCardActions(group,state);
+  selectionRing.position.set(group.position.x,group.position.y+.045,group.position.z);
+  selectionRing.visible=true;
+  card.classList.toggle('show',show);
+}
+document.getElementById('closeCard').addEventListener('click',()=>selectTree(null));
+
+let cameraTween=null;
+function moveCamera(position,target,duration=1400){
+  if(reducedMotion){ camera.position.copy(position); controls.target.copy(target); controls.update(); return; }
+  cameraTween={start:performance.now(),duration,fromP:camera.position.clone(),fromT:controls.target.clone(),toP:position.clone(),toT:target.clone()};
+  controls.enabled=false; // damping and the tween must not fight each other
+}
+function focusTree(group){
+  const p=group.position, u=group.userData;
+  /* Walk up to the trunk like a person: close enough to see the carving,
+     a little to one side so it is not a flat passport photo. A sapling
+     needs you near, a full tree needs you back. */
+  const treeH=u.height*u.currentScale;
+  const away=clamp(3.4+treeH*1.15,4.2,12.5);
+  const cam=new THREE.Vector3(p.x+away*.34,0,p.z+away*.94);
+  cam.y=groundHeight(cam.x,cam.z)+clamp(1.55+treeH*.22,1.7,3.4);
+  /* On a phone the paper tag covers the bottom, so aim a little low and
+     the tree sits in the open part of the screen. */
+  const lookY=p.y+clamp(treeH*.52,.85,4.2)-(isMobile?.35:0);
+  moveCamera(cam,new THREE.Vector3(p.x,Math.max(p.y+.75,lookY),p.z),1300);
+}
+document.getElementById('resetView').addEventListener('click',()=>{
+  selectTree(null); moveCamera(HOME_POS,HOME_TARGET,1200);
+});
+
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+let downAt=null;
+const activePointers=new Set();
+renderer.domElement.addEventListener('pointerdown',e=>{
+  activePointers.add(e.pointerId);
+  if(cameraTween){ cameraTween=null; controls.enabled=true; } // your hand wins
+  downAt=activePointers.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null;
+});
+for(const kind of ['pointercancel','pointerleave'])
+  renderer.domElement.addEventListener(kind,e=>{ activePointers.delete(e.pointerId); downAt=null; });
+renderer.domElement.addEventListener('pointerup',e=>{
+  activePointers.delete(e.pointerId);
+  if(!downAt || downAt.id!==e.pointerId || activePointers.size) { downAt=null; return; }
+  const moved=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y);
+  const quick=performance.now()-downAt.t<450;
+  downAt=null;
+  if(moved>9 || !quick) return; // that was a drag or a pinch, not a tap
+  pointer.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+  raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObjects(hitMeshes,false)[0];
+  if(hit){
+    const group=treeGroups.find(g=>g.userData.hit===hit.object);
+    if(group){ selectTree(group); focusTree(group); }
+  }
+});
+
+const panel=document.getElementById('panel');
+document.getElementById('openPanel').addEventListener('click',()=>{
+  panel.classList.add('open');
+  if(!coarse) setTimeout(()=>document.getElementById('name').focus(),260); // no keyboard jumping up on a phone
+});
+document.getElementById('closePanel').addEventListener('click',()=>panel.classList.remove('open'));
+addEventListener('keydown',e=>{ if(e.key==='Escape'){ panel.classList.remove('open'); selectTree(null); } });
+
+let toastTimer;
+function toast(message){
+  const el=document.getElementById('toast'); el.textContent=message; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),3400);
+}
+
+document.getElementById('plantForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(demoTrees.length>=SPOTS.length){ toast('All 65 spots are full. In the real version I will open new land.'); return; }
+  const name=document.getElementById('name').value.trim().slice(0,40);
+  if(!name) return;
+  const tree={
+    id:'demo-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),
+    name,
+    country:document.getElementById('country').value.trim().slice(0,40),
+    message:'',
+    type:'', // a seed. Its own id decides the tree, nobody picks it
+    plantedAt:new Date().toISOString(),
+    goal:document.getElementById('goal').value.trim().slice(0,90),
+    deadline:deadlineFromChoice(document.getElementById('goalTime').value||'5m'),
+    doneAt:'', retryAt:'', retries:0
+  };
+  if(!tree.goal){ toast('Write one thing you will do. That is the whole tree.'); return; }
+  const spot=SPOTS[demoTrees.length];
+  demoTrees.push(tree); saveTrees(); updateCounter();
+  const group=addTree(tree,spot,true);
+  panel.classList.remove('open');
+  e.target.reset();
+  selectTree(group);
+  focusTree(group);
+  toast('Done. Your work is written on your tree. No money taken.');
+});
+
+document.getElementById('shareBtn').addEventListener('click',async()=>{
+  try{
+    if(navigator.share) await navigator.share({title:'Rootwish',text:'Rootwish. It started with one tree on 14 Dec 2026.',url:location.href});
+    else{ await navigator.clipboard.writeText(location.href); toast('Link copied.'); }
+  }catch{ /* user cancelled share */ }
+});
+document.getElementById('clearBtn').addEventListener('click',()=>{
+  if(!demoTrees.length){ toast('You have not planted a demo tree yet.'); return; }
+  if(!confirm('Remove your demo trees from this browser? My first tree will stay.')) return;
+  for(const group of treeGroups.slice(1)){
+    scene.remove(group);
+    group.traverse(o=>{
+      if(o.geometry) o.geometry.dispose();
+      if(o.isSprite){ o.material.map?.dispose(); o.material.dispose(); }
+    });
+  }
+  treeGroups.length=1; hitMeshes.length=1; demoTrees=[]; saveTrees(); updateCounter(); selectTree(null);
+  toast('Removed. Only my first tree is left.');
+});
+
+/* ---------- animation ---------- */
+const clock=new THREE.Clock();
+let firstFrame=true;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  const t=clock.elapsedTime;
+  const now=performance.now();
+
+  if(cameraTween){
+    const k=clamp((now-cameraTween.start)/cameraTween.duration,0,1);
+    const e=1-Math.pow(1-k,3);
+    camera.position.lerpVectors(cameraTween.fromP,cameraTween.toP,e);
+    controls.target.lerpVectors(cameraTween.fromT,cameraTween.toT,e);
+    if(k>=1){ cameraTween=null; controls.enabled=true; }
+  }
+  /* The middle of your view stays inside the fence and above the grass.
+     Clamping the target, not shoving the camera after the controls have
+     already moved it, is what keeps pinch zoom smooth. */
+  const tr=Math.hypot(controls.target.x,controls.target.z);
+  if(tr>38){ controls.target.x*=38/tr; controls.target.z*=38/tr; }
+  controls.target.y=clamp(controls.target.y,
+    groundHeight(controls.target.x,controls.target.z)+.7,12);
+  controls.update();
+  const minY=groundHeight(camera.position.x,camera.position.z)+.55;
+  if(camera.position.y<minY) camera.position.y=minY;
+
+  if(!reducedMotion){
+    for(const cloud of clouds){
+      cloud.position.x+=cloud.userData.speed*dt;
+      if(cloud.position.x>430) cloud.position.x=-430;
+    }
+  }
+  for(const group of treeGroups){
+    const u=group.userData;
+    if(u.growing){
+      const k=clamp((now-u.growStart)/1900,0,1);
+      const e=1-Math.pow(1-k,4);
+      // It comes up only to today's real size. The rest takes months.
+      u.plant.scale.setScalar(Math.max(.035,u.currentScale*e));
+      if(k>=1){ u.growing=false; u.plant.scale.setScalar(u.currentScale); }
+    }
+    if(!reducedMotion){
+      const gust=.65+.35*Math.sin(t*.23+u.phase);
+      u.canopy.rotation.z=Math.sin(t*.72+u.phase)*.0065*gust;
+      u.canopy.rotation.x=Math.cos(t*.58+u.phase*1.7)*.0045*gust;
+    }
+  }
+  updateAnimals(reducedMotion?12:t);
+  updateWeather(dt,t);
+  if(selectionRing.visible && !reducedMotion){
+    const s=1+Math.sin(t*2.2)*.035; selectionRing.scale.set(s,s,1);
+  }
+  renderer.render(scene,camera);
+  if(firstFrame){
+    firstFrame=false;
+    window.__forestReady=true;
+    document.getElementById('loading').classList.add('done');
+    document.getElementById('fallback').style.display='none'; // slow internet is not a broken forest
+    setTimeout(()=>{const l=document.getElementById('loading'); if(l) l.remove();},800);
+    selectionRing.visible=false;
+  }
+}
+animate();
+
+/* If a person's time finishes while the page is open, their tree dries
+   there itself. This also makes the 1 minute demo check work. */
+setInterval(()=>{
+  for(const group of [...treeGroups]){
+    const tree=group.userData.tree, u=group.userData;
+    if(!tree.founder && tree.goal &&
+        (goalState(tree)!==u.state || typeRevealed(tree)!==u.revealed)){
+      const before=selected, cardShown=card.classList.contains('show');
+      const fresh=replaceTree(group);
+      if(before!==group) selectTree(before && treeGroups.includes(before)?before:null,cardShown);
+      else if(!cardShown) card.classList.remove('show');
+      if(fresh.userData.state==='dry')
+        toast('Time finished. One tree has dried, but its green shoot is still there.');
+      continue;
+    }
+    /* The tree grows with its own time, even while you are looking at it.
+       Only the scale moves here, so it costs nothing. */
+    const grown=treeGrowth(tree);
+    if(!u.growing && Math.abs(grown-u.grown)>.0004){
+      u.grown=grown; u.currentScale=u.baseScale*grown;
+      u.plant.scale.setScalar(u.currentScale);
+      if(u.state==='growing' || u.state==='none')
+        u.canopy.count=Math.min(u.maxLeaves,Math.max(120,Math.floor(u.maxLeaves*lerp(.66,1,grown))));
+    }
+  }
+  if(selected && card.classList.contains('show'))
+    renderTimer(selected.userData.tree,selected.userData.state);
+},2000);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=innerWidth<innerHeight?58:52;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,isMobile?1.9:2));
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
