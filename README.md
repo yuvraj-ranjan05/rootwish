@@ -64,9 +64,11 @@ stands dry at its grown size with the green shoot beside it. Trying again
 never shrinks a tree back to a baby; it grows the last part again with the
 new time.
 
-Tap a tree and the paper tag shows the time left in ink boxes: **years,
-months and days only**. No hours, no minutes, no seconds running in your
-face. A done tree shows how long it took, in years, months and days.
+Tap a tree and the paper tag shows the time left in ink boxes. A long goal
+is counted in **years, months and days**, its last day in **hours**, and a
+one day goal in hours from the start. No seconds running in your face;
+minutes appear only for the 1 minute demo check. A done tree shows how long
+it took, in years, months and days.
 
 My first tree has no goal, so it grows with real age: small sapling on
 14 Dec 2026, about half at one month, full at about six months.
@@ -102,7 +104,13 @@ page. The carving is really on the trunk and gets easier to see as the
 tree grows, and the paper tag always shows the full goal, the date and how
 many days are left.
 
-- **You do the work:** come back, tap your tree, press "I did it". Fruit
+- **While your time runs:** there is no done button at all, otherwise the
+  timer means nothing (Yuvraj, 15 Dec 2026 night). The tag shows only your
+  goal and the time left.
+- **When the time finishes:** the tree waits for your answer. It does not
+  dry by itself and it is never marked done by itself. Tap it and it asks
+  plainly: "I did it" or "I didn't".
+- **You did it:** fruit
   comes in the branches, and a certificate downloads: heavy cream paper on
   deep green, gold rules, your tree drawn in the middle with its roots and
   fruit, your name and goal large, tree number, dates, how long it took,
@@ -111,13 +119,15 @@ many days are left.
   own demo certificate and the tree is virtual. No government, no
   university, no outside authority. Fruit suits the tree where we can:
   mango gets mangoes, pine gets cones, cherry gets red fruit.
-- **Time finishes and the work is not done:** the tree dries. Brown, thin
+- **You didn't:** only then the tree dries. Brown, thin
   leaves, clearly dry. But one small green shoot is standing beside it, and
   the tag says it plainly: it is alive, so do not stop here.
 - **You try again:** write the same work or new work, give a new time, press
   "I will try again". Green comes back slowly in step with the new time, dry leaves thin out as new green fills in, the shoot stays, and the dry leaves that fell stay lying under the tree as a reminder of where the new start began (Yuvraj's idea, 15 Dec 2026 night), and trying again has its own certificate. If you finish after
   that, fruit comes and you get the done certificate also, with how many
-  times you tried again written on it. Doing it late is also allowed.
+  times you tried again written on it. When payment starts, trying again
+  will cost 60% of the first price: ₹59 in India, $1.20 outside. Payment is
+  not open, so demo trying again is free.
 
 Yuvraj's first tree has no goal written on it yet. We did not invent one
 for him, and his private targets do not go on a public tree. When he writes
@@ -159,15 +169,17 @@ No special links needed. The old checking links did not work for him
 through the file link, both looked the same, so checking is inside the
 demo itself now.
 
-1. **Fruit:** plant a demo tree with any goal and any time. Tap the tree,
-   press "I did it". Fruit comes at once, DONE stamp comes on the board,
+1. **Fruit:** plant a demo tree and pick "1 minute (only to check this
+   demo)". Before the minute finishes there is no done button. When it
+   finishes, tap the tree and press "I did it". Fruit comes and the
    certificate downloads.
-2. **Dry tree and shoot:** plant one more demo tree and pick
-   "1 minute (only to check this demo)" in the time list. Wait one minute
-   with the page open. The tree will dry there itself and the small green
-   shoot will be standing beside it.
+2. **Dry tree and shoot:** plant one more 1 minute demo tree, wait, then
+   answer "I didn't". Only then it dries, with the small green shoot and
+   its fallen leaves beside it.
 3. **Trying again:** tap that dry tree, give a new time, press
-   "I will try again". Green comes back, tried again certificate downloads.
+   "I will try again". Green comes back slowly, tried again certificate
+   downloads. The tag says the future 60% price, ₹59 / $1.20, and that the
+   demo is free.
 
 That 1 minute choice is only for checking this demo. In the real version it
 should be removed.
@@ -223,9 +235,10 @@ place somebody made and takes care of.
    you will do, and give your own time for it.
 3. In the real version you pay ₹99 in India or $2 outside, and your tree is planted in an empty spot.
 4. Anyone can walk the camera around, tap any tree and read who planted it
-   and what they wrote on it. If you do your work, fruit comes and you get a
-   certificate. If your time finishes, the tree dries, one green shoot stays
-   beside it, and trying again also has a certificate.
+   and what they wrote on it. When your time finishes the tree asks whether
+   you did it. Yes brings fruit and a certificate. No dries the tree, one
+   green shoot stays beside it, and trying again (60% of the first price
+   when payment starts, ₹59 / $1.20) also has a certificate.
 5. The more people join, the fuller the forest gets. That growth *is* the
    product — people come back to see it fill up, and to find their own tree.
 

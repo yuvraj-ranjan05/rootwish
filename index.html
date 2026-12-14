@@ -122,13 +122,15 @@
   #tcGoal{font-family:Kalam,cursive;font-weight:700;font-size:20px;line-height:1.3;
     color:var(--blue-ink);margin:1px 0 0}
   #tcStatus{font-size:14px;line-height:1.5;color:#454134;margin:7px 0 0}
-  /* time left, written in ink boxes on the tag. Only years, months and
-     days. No clock, no seconds running in your face. */
+  /* time left, written in ink boxes on the tag. A long goal is counted
+     in years, months and days; its last day, and a one day goal, are
+     counted in hours. No seconds running in your face. */
   #tcTimer:empty{display:none}
   .timer-head{font-size:12.5px;font-weight:700;color:#7a6c4d;margin-top:12px}
   .timer-boxes{display:flex;gap:7px;margin-top:4px}
   .timer-box{flex:1;text-align:center;border:2px solid rgba(39,64,110,.55);
     border-radius:3px 7px 3px 6px;padding:3px 2px 1px;background:rgba(255,250,232,.55)}
+  .timer-box:only-child{flex:0 1 152px}
   .timer-box:nth-child(1){transform:rotate(-.8deg)}
   .timer-box:nth-child(2){transform:rotate(.6deg)}
   .timer-box:nth-child(3){transform:rotate(-.4deg)}
@@ -139,14 +141,21 @@
     border:2px solid rgba(166,58,46,.6);border-radius:3px 7px 3px 6px;
     padding:4px 10px 2px;display:inline-block;transform:rotate(-1.2deg);margin-top:10px}
   #tcActions{margin-top:12px}
-  #tcActions label{margin:12px 0 2px;font-size:13px}
+  #tcActions label{margin:9px 0 2px;font-size:13px}
   #tcActions .primary{width:100%;font-size:17px;margin-top:10px}
   #tcActions .paper-link{display:block;width:100%;background:transparent;border:0;cursor:pointer;
     font-size:14px;font-weight:700;color:#27432c;text-decoration:underline;
     text-underline-offset:3px;padding:9px 2px 2px}
+  /* the other honest answer, written on the same paper in red ink */
+  #tcActions .didnt{width:100%;margin-top:9px;background:rgba(255,250,232,.55);
+    border:2px solid rgba(166,58,46,.65);border-radius:3px 7px 3px 6px;
+    color:var(--red-ink);font-family:Kalam,cursive;font-weight:700;font-size:18px;
+    padding:7px 12px 5px;cursor:pointer;transform:rotate(.5deg)}
   .time-pick{width:100%;margin-top:6px;background-color:#f8f1dc;background-image:var(--speckle);
     border:1px solid #a08c62;border-radius:2px;color:#332f24;
     font-family:Kalam,cursive;font-weight:700;font-size:18px;padding:7px 9px}
+  .retry-price{font-size:13.5px;line-height:1.45;color:#454134;margin:11px 0 0}
+  .retry-price b{color:var(--blue-ink)}
   .retry-goal{width:100%;border:0;border-bottom:2px solid rgba(70,90,130,.45);
     background:transparent;color:var(--blue-ink);font-family:Kalam,cursive;
     font-size:19px;padding:3px 2px 1px;border-radius:0;outline:none}
@@ -370,11 +379,11 @@
       <option value="6m">6 months</option>
       <option value="12m">12 months</option>
     </select>
-    <p class="intro">When you do the work, come back, tap your tree and press &ldquo;I did it&rdquo;. Fruit will come on the tree and you will get a certificate from this forest. If the time finishes and the work is not done, the tree will dry. But one small green shoot will still be standing beside it. That shoot is there to tell you, do not stop. Try again, and trying again also has its own certificate.</p>
+    <p class="intro">There is no done button while your time is running, otherwise the timer means nothing. A long goal is counted in days, months and years, and its last day in hours. When the time finishes, tap your tree and it will ask you plainly: I did it, or I didn&rsquo;t. If you did it, fruit will come and you will get a certificate. If you didn&rsquo;t, the tree will dry, but one small green shoot will still be standing beside it. That shoot is there to tell you, do not stop. Try again, and trying again also has its own certificate.</p>
 
     <div class="price">
       <strong>&#8377;99 in India &middot; $2 outside</strong><span class="stamp">not open yet</span>
-      <p>That will be the price when payment starts. Today I am not taking any money, so this demo tree is free.</p>
+      <p>That will be the price when payment starts. Trying again will cost 60% of it: &#8377;59 in India, $1.20 outside. Today I am not taking any money, so this demo tree and demo trying again are free.</p>
     </div>
     <button class="primary" id="plantBtn" type="submit">Plant my tree (demo)</button>
   </form>
@@ -539,7 +548,7 @@ function treeGrowth(tree,now=ageNow()){
 function typeRevealed(tree,now=ageNow()){
   return !tree || tree.founder || treeGrowth(tree,now)>=REVEAL_AT;
 }
-/* Years, months and days only. That is how a person thinks about a goal. */
+/* Calendar years, months and days, for a goal that still has real time. */
 function ymdBetween(from,to){
   let a=new Date(from.getFullYear(),from.getMonth(),from.getDate());
   const b=new Date(to.getFullYear(),to.getMonth(),to.getDate());
@@ -580,9 +589,10 @@ function seasonForMonth(month){ // month is 1 to 12, Indian seasons
   if(month>=6 && month<=9) return 'monsoon';
   return 'autumn';
 }
-/* The goal written on the tree. A person gives their own time. Done means
-   fruit. Time finished and not done means the tree dries, but a green shoot
-   stays beside it. Trying again brings the green back slowly. */
+/* The goal written on the tree. A person gives their own time. While it
+   runs there is no answer to give. When it finishes the tree waits and
+   asks. Only "I did it" brings fruit, and only "I didn't" dries the tree,
+   with a green shoot beside it. Trying again brings the green back slowly. */
 const GOAL_TIMES=[
   ['minute','1 minute (only to check this demo)'],['tomorrow','Tomorrow'],
   ['week','1 week'],['1m','1 month'],['3m','3 months'],['5m','5 months'],
@@ -609,10 +619,39 @@ function deadlineFromChoice(choice,now=new Date()){
 function goalState(tree,now=ageNow()){
   if(!tree || !tree.goal) return 'none';
   if(tree.doneAt) return 'done';
+  /* Dry is an answer a person gave, never something the clock decides
+     for them. An older tree whose time passed under the old rule has
+     given no answer yet, so it keeps its goal and date and simply gets
+     asked now, like everybody else. */
+  if(plantedDate(tree.missedAt)) return 'dry';
   const deadline=plantedDate(tree.deadline);
-  if(deadline && now.getTime()>deadline.getTime()) return 'dry';
+  if(deadline && now.getTime()>=deadline.getTime()) return 'waiting';
   if(plantedDate(tree.retryAt)) return 'recovering';
   return 'growing';
+}
+/* How the tag counts. A one day goal (Tomorrow in the register, so never
+   more than two calendar days end to end) is in hours from the start. A
+   longer goal stays in years, months and days, then its last day turns
+   into hours. Minutes exist for one thing only: the 1 minute demo check,
+   where "1 hour left" would be a lie. No seconds anywhere. */
+function timerParts(tree,now=ageNow()){
+  const deadline=plantedDate(tree&&tree.deadline);
+  if(!deadline || now>=deadline) return null;
+  const left=deadline-now;
+  const start=plantedDate(tree.retryAt)||plantedDate(tree.plantedAt);
+  const whole=start?deadline-start:0;
+  if(whole>0 && whole<=90000){
+    const n=Math.max(1,Math.ceil(left/60000));
+    return [[n,n===1?'minute':'minutes']];
+  }
+  if(left<=86400000 || (whole>0 && whole<=48*3600000)){
+    const n=Math.max(1,Math.ceil(left/3600000));
+    return [[n,n===1?'hour':'hours']];
+  }
+  const y=ymdBetween(now,deadline);
+  return [[y.years,y.years===1?'year':'years'],
+    [y.months,y.months===1?'month':'months'],
+    [y.days,y.days===1?'day':'days']];
 }
 /* How far the new start has come: 0 on the day a person tries again,
    1 when their new time finishes. The green comes back with this, not
@@ -2159,7 +2198,7 @@ function buildTree(tree){
     shoot=makeShoot(tree); shoot.scale.setScalar(1.25); group.add(shoot);
     fallen=makeFallenLeaves(tree,grown); group.add(fallen);
   }else canopy.count=fullLeaves;
-  if(state==='done' && tree.retries){ fallen=makeFallenLeaves(tree,grown); group.add(fallen); }
+  if((state==='done' || state==='waiting') && tree.retries){ fallen=makeFallenLeaves(tree,grown); group.add(fallen); }
   if(state==='done'){
     fruit=makeFruit(tree,structure.anchors,currentScale,structure.height,kind);
     group.add(fruit);
@@ -2258,7 +2297,8 @@ function loadTrees(){
       country:String(t.country||'').slice(0,40), message:String(t.message||'').slice(0,80),
       type:TYPES[t.type]?t.type:'', plantedAt:String(t.plantedAt||''),
       goal:String(t.goal||'').slice(0,90), deadline:String(t.deadline||''),
-      doneAt:String(t.doneAt||''), retryAt:String(t.retryAt||''),
+      doneAt:String(t.doneAt||''), missedAt:String(t.missedAt||''),
+      retryAt:String(t.retryAt||''),
       retries:Math.max(0,Math.min(99,Number(t.retries)||0))
       };
     }).map(t=>{
@@ -2266,6 +2306,7 @@ function loadTrees(){
          broken date must not dry a tree or print blank dates. */
       if(t.goal && !plantedDate(t.deadline) && !t.doneAt) t.goal='';
       if(t.doneAt && !plantedDate(t.doneAt)) t.doneAt='';
+      if(t.missedAt && !plantedDate(t.missedAt)) t.missedAt='';
       if(t.retryAt && !plantedDate(t.retryAt)) t.retryAt='';
       return t;
     }).slice(0,SPOTS.length);
@@ -2666,11 +2707,19 @@ function markDone(group){
   toast('Fruit has come on your tree. Certificate downloaded.');
   return fresh;
 }
+function markMissed(group){
+  const tree=group.userData.tree;
+  tree.missedAt=new Date().toISOString();
+  saveTrees();
+  const fresh=replaceTree(group);
+  toast('The tree has dried. Look beside it, the green shoot is still there.');
+  return fresh;
+}
 function tryAgain(group,goal,choice){
   const tree=group.userData.tree;
   if(goal && goal.trim()) tree.goal=goal.trim().slice(0,90);
   tree.deadline=deadlineFromChoice(choice||'5m');
-  tree.doneAt=''; tree.retryAt=new Date().toISOString();
+  tree.doneAt=''; tree.missedAt=''; tree.retryAt=new Date().toISOString();
   tree.retries=(Number(tree.retries)||0)+1;
   saveTrees();
   const fresh=replaceTree(group);
@@ -2718,42 +2767,53 @@ function renderCardActions(group,state){
     when.textContent='How much time this time?';
     box.appendChild(when);
     const select=timeSelect(); box.appendChild(select);
+    const price=document.createElement('p'); price.className='retry-price';
+    price.innerHTML='Trying again will cost 60% of the first price: <b>\u20B959 in India, $1.20 outside</b>. Payment is not open, so this demo is free.';
+    box.appendChild(price);
     box.appendChild(makeButton('I will try again','primary',
       ()=>tryAgain(group,input.value,select.value)));
-    box.appendChild(makeButton('I did it, late but done','paper-link',
-      ()=>markDone(group)));
     return;
   }
-  box.appendChild(makeButton('I did it','primary',()=>markDone(group)));
+  if(state==='waiting'){
+    /* The question, only now. Before this the timer had to mean something. */
+    box.appendChild(makeButton('I did it','primary',()=>markDone(group)));
+    box.appendChild(makeButton("I didn't",'didnt',()=>markMissed(group)));
+    return;
+  }
+  /* Time is still running: goal and timer only, no answer to give yet.
+     A tried again certificate was already earned, so that link can stay. */
   if(tree.retries) box.appendChild(makeButton('Download tried again certificate','paper-link',
     ()=>downloadCertificate(tree,'retry')));
 }
 
-/* The timer on the paper tag, only when you tap a tree. Years, months
-   and days, nothing else. A goal is not a stopwatch. */
+/* The timer on the paper tag, only when you tap a tree. Long goals in
+   years, months and days, the last day and one day goals in hours. */
 function renderTimer(tree,state){
   const box=document.getElementById('tcTimer');
   box.textContent='';
   if(!tree || tree.founder || !tree.goal) return;
-  const deadline=plantedDate(tree.deadline);
-  if(state==='dry'){
+  if(state==='dry' || state==='waiting'){
     const el=document.createElement('div'); el.className='timer-over';
     el.textContent='Time is over'; box.appendChild(el); return;
   }
-  let head='', y=null;
+  let head='', parts=null;
   if(state==='done'){
     const a=plantedDate(tree.plantedAt), b=plantedDate(tree.doneAt);
     if(!a||!b) return;
-    head='Done in'; y=ymdBetween(a,b);
+    head='Done in';
+    const y=ymdBetween(a,b);
+    parts=[[y.years,y.years===1?'year':'years'],
+      [y.months,y.months===1?'month':'months'],
+      [y.days,y.days===1?'day':'days']];
   }else{
-    if(!deadline) return;
-    head='Time left'; y=ymdBetween(ageNow(),deadline);
+    parts=timerParts(tree);
+    if(!parts) return;
+    head='Time left';
   }
   const h=document.createElement('div'); h.className='timer-head';
   h.textContent=head; box.appendChild(h);
   const row=document.createElement('div'); row.className='timer-boxes';
-  for(const [n,label] of [[y.years,y.years===1?'year':'years'],
-      [y.months,y.months===1?'month':'months'],[y.days,y.days===1?'day':'days']]){
+  for(const [n,label] of parts){
     const cell=document.createElement('div'); cell.className='timer-box';
     const b=document.createElement('b'); b.textContent=n;
     const sp=document.createElement('span'); sp.textContent=label;
@@ -2788,13 +2848,15 @@ function selectTree(group,show=true){
   else if(!tree.goal) status='This demo tree was planted before goals came in this forest.';
   else if(state==='done') status='Done on '+dateAndTimeInWords(tree.doneAt)+'. That is why fruit is on this tree.'+
     (tree.retries?' This person tried again '+tree.retries+(tree.retries===1?' time.':' times.'):'');
-  else if(state==='dry') status='Time was till '+dateAndTimeInWords(tree.deadline)+', and '+timeLeftInWords(tree)+
-    '. So the tree has dried, and its leaves are lying under it. Look beside it. One small green shoot is still standing. It is alive, so do not stop here.';
+  else if(state==='waiting') status='Time was till '+dateAndTimeInWords(tree.deadline)+', and '+timeLeftInWords(tree)+
+    '. Did you do the work? This tree is waiting for your answer. Nothing will change until you say.';
+  else if(state==='dry') status='Time was till '+dateAndTimeInWords(tree.deadline)+
+    '. It did not happen, so the tree has dried and its leaves are lying under it. One small green shoot is still alive beside it. Do not stop here.';
   else if(state==='recovering') status='This tree had dried. Then this person tried again, so green is coming back slowly, with the new time. The dry leaves under it stay there, to remember where the new start began. Time till '+
-    dateAndTimeInWords(tree.deadline)+'.';
+    dateAndTimeInWords(tree.deadline)+'. When that time finishes, this tree will ask you.';
   else status='Time till '+dateAndTimeInWords(tree.deadline)+
-    '. Do the work, come back and press I did it. Fruit will come.';
-  if(tree.goal && !group.userData.revealed && state!=='done' && state!=='dry')
+    '. The question will come when the time finishes. Till then, the tree is growing with your time.';
+  if(tree.goal && !group.userData.revealed && state!=='done' && state!=='dry' && state!=='waiting')
     status+=' Nobody knows yet what tree this will become. It will show itself as it grows.';
   document.getElementById('tcStatus').textContent=status;
   renderTimer(tree,state);
@@ -2913,7 +2975,7 @@ document.getElementById('plantForm').addEventListener('submit',e=>{
     plantedAt:new Date().toISOString(),
     goal:document.getElementById('goal').value.trim().slice(0,90),
     deadline:deadlineFromChoice(document.getElementById('goalTime').value||'5m'),
-    doneAt:'', retryAt:'', retries:0
+    doneAt:'', missedAt:'', retryAt:'', retries:0
   };
   if(!tree.goal){ toast('Write one thing you will do. That is the whole tree.'); return; }
   const spot=SPOTS[demoTrees.length];
@@ -3015,8 +3077,9 @@ function animate(){
 }
 animate();
 
-/* If a person's time finishes while the page is open, their tree dries
-   there itself. This also makes the 1 minute demo check work. */
+/* If a person's time finishes while the page is open, their tree starts
+   waiting for their answer there itself. This also makes the 1 minute
+   demo check work. */
 setInterval(()=>{
   for(const group of [...treeGroups]){
     const tree=group.userData.tree, u=group.userData;
@@ -3026,8 +3089,8 @@ setInterval(()=>{
       const fresh=replaceTree(group);
       if(before!==group) selectTree(before && treeGroups.includes(before)?before:null,cardShown);
       else if(!cardShown) card.classList.remove('show');
-      if(fresh.userData.state==='dry')
-        toast('Time finished. One tree has dried, but its green shoot is still there.');
+      if(fresh.userData.state==='waiting')
+        toast('Time finished. One tree is waiting for its answer.');
       continue;
     }
     /* The tree grows with its own time, even while you are looking at it.
